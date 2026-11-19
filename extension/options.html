@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Job Hunter settings</title>
+<style>
+  body { font: 15px -apple-system, system-ui, sans-serif; max-width: 520px; margin: 32px auto; padding: 0 16px; color: #1d1d1f; }
+  label { display: block; font-weight: 600; margin: 18px 0 6px; }
+  input { width: 100%; box-sizing: border-box; font: 14px ui-monospace, Menlo, monospace; padding: 8px 10px; border: 1px solid #c8c8cc; border-radius: 8px; }
+  button { margin-top: 16px; font: inherit; padding: 8px 14px; border-radius: 8px; border: 0; background: #1d4ed8; color: #fff; cursor: pointer; }
+  small, #msg { color: #6e6e73; display: block; margin-top: 6px; }
+  @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #f2f2f7; } input { background: #2c2c2e; color: #f2f2f7; border-color: #48484a; } small, #msg { color: #a1a1a6; } }
+</style>
+<h1>Job Hunter</h1>
+<p>The extension fills applications with the answers and resumes Job Hunter keeps on this Mac. You check the form and press Submit yourself.</p>
+<label for="key">Key</label>
+<input id="key" autocomplete="off" spellcheck="false" placeholder="Paste the key from the dashboard">
+<small>On the Job Hunter dashboard: Settings → Phone and notifications → Chrome extension → Copy.</small>
+<label for="base">General resume for Quick fill (PDF)</label>
+<input id="base" type="file" accept="application/pdf,.pdf">
+<small id="baseNow">Quick fill attaches this when you don't want a resume tailored to the job. It stays in Chrome on this Mac.</small>
+<label for="server">Job Hunter address</label>
+<input id="server" spellcheck="false" placeholder="http://127.0.0.1:8787">
+<small>Leave it empty unless you changed the dashboard's port.</small>
+<button id="save">Save and test</button>
+<p id="msg" role="status"></p>
+<script src="options.js"></script>

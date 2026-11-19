@@ -1,0 +1,65 @@
+%-------------------------
+% Cover letter — Jake's format header (use cover_letter_template_trevor.tex for Trevor format)
+% 11pt body (format rule: 10-12pt), one page max. Compiles on Overleaf with pdfLaTeX.
+%-------------------------
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage[empty]{fullpage}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage[hidelinks]{hyperref}
+\usepackage[english]{babel}
+\usepackage{titlesec}
+\input{glyphtounicode}
+\pdfgentounicode=1
+
+% Same margins as the resume
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+\raggedright
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+
+\begin{document}
+
+%----------HEADING (identical to resume)----------
+% Header city: the same city as the resume header
+\begin{center}
+    \textbf{\Huge \scshape %%FULL NAME%%} \\ \vspace{1pt}
+    \small %%CITY, ST%% $|$ %%PHONE%% $|$ \href{mailto:%%EMAIL%%}{\underline{%%EMAIL%%}} $|$
+    \href{https://%%LINKEDIN%%}{\underline{%%LINKEDIN%%}} $|$
+    \href{https://%%GITHUB%%}{\underline{%%GITHUB%%}}
+\end{center}
+\vspace{-6pt}
+\noindent\rule{\textwidth}{0.4pt}
+
+%----------DATE & RECIPIENT----------
+%%DATE%% e.g. October 12, 2026
+
+%%RECIPIENT BLOCK%% one item per line, omit lines you don't know:
+% Jane Doe \\            (hiring manager name, only if known)
+% Hiring Manager, Platform Engineering \\
+% Company Name \\
+% City, State
+
+%%RE LINE%% \textbf{Re: <Job Title>} (add Job ID / Req # when the posting has one)
+
+%%SALUTATION%% Dear Jane Doe, / Dear Hiring Manager,
+
+%%PARAGRAPH 1: purpose + intro, why this role and company, strengths preview%%
+
+%%PARAGRAPH 2: story 1 (usually the most relevant job), skills built, tie to role%%
+
+%%PARAGRAPH 3: story 2-3 (project / earlier job / leadership), tie to role%%
+
+%%PARAGRAPH 4: restate fit, thank the reader, look forward to discussing%%
+
+Sincerely,\\[4pt]
+%%FULL NAME%%
+
+\end{document}

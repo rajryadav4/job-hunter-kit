@@ -1,0 +1,211 @@
+# Default settings used by tests/run_all.py (so tests never depend on your personal settings).
+# ---------------------------------------------------------------
+# Job Hunter config. Edit this file, then run ./run.sh to test.
+# ---------------------------------------------------------------
+
+[search]
+# A job matches if ANY keyword appears (as a whole word; plurals and "-ship" count) in its title or description.
+# Title hits count more, so the best matches float to the top of the report.
+keywords = ["intern", "co-op", "software engineer", "backend", "full stack", "python",
+            "machine learning", "data engineer", "data scientist", "cloud", "ai", "solutions architect", "ml engineer"]
+
+# Jobs whose TITLE contains any of these are dropped.
+# Senior and full-time-only titles go.
+exclude = ["senior", "sr.", "lead", "principal", "staff", "director", "manager", "clearance",
+           "spring 2027", "winter 2027", "phd"]
+
+# Only titles containing one of these are kept (matches "Intern", "Internship", "Co-op", "Coop").
+title_must_include = ["intern", "co-op", "coop"]
+
+# Keep only U.S. or remote jobs (any city/state; you're willing to relocate).
+us_only = true
+# strict_us: the location must clearly say U.S. (a state, U.S. city, "USA", "Remote - US"...).
+# Jobs listing only "Remote", or no location, are dropped because they're often Europe/worldwide.
+strict_us = true
+# Extra location words to accept on top of that (or, with us_only = false, the only ones).
+# Leave empty ([]) to accept any location. Jobs with no location listed are kept.
+locations = []
+
+# Only jobs posted in the last N days. Listings without a date count from when Job Hunter first saw them.
+# Checked when searching, again before tailoring, and again right before applying.
+max_age_days = 5
+
+# How many of the best new matches get a tailored resume (and, in auto mode, an application) each run.
+# Each one is a full Claude Code run (resume + cover letter), so keep this modest.
+top_n_to_tailor = 20
+
+# apply.py skips tailored jobs whose fit score (from notes.md) is below this. 0 = never skip.
+min_fit_to_apply = 5
+
+# Never apply with a resume whose ATS score (from the resume skill) is below this. 0 = no minimum.
+# Applies to every application: the nightly run, your own links and spreadsheets, and Finish.
+min_ats_to_apply = 75
+
+# If the skill finds a job ineligible, tailor.py moves on to the next one, up to this many extra jobs per run.
+max_ineligible_per_run = 3
+
+# Cap on rows in the report.
+max_report_rows = 200
+
+[selection]
+until_sent = true
+count_only_automatic = true
+proven_sites_first = true
+max_tailored = 40
+# From all eligible matches, pick the best `top_n` for your profile, with at most `max_research`
+# research internships; the rest are technical roles. Jobs that don't make the cut compete again next run.
+top_n = 20
+max_research = 5
+preferred_roles = ["software engineer", "software engineering", "software developer", "developer",
+  "backend", "full stack", "data scientist", "data science", "data engineer", "machine learning engineer",
+  "ml engineer", "ai engineer", "solutions architect", "solutions engineer", "cloud engineer"]
+# From your master resume bank (core skills count double).
+core_skills = ["python", "c#", "sql", "java", "javascript", ".net", "rest api", "rest apis", "react", "postgresql",
+  "tensorflow", "keras", "nlp", "llm", "machine learning", "deep learning", "pandas", "numpy", "etl",
+  "aws", "ec2", "s3", "lambda", "azure devops", "ci/cd", "docker", "git", "agile", "oop",
+  "data structures", "algorithms", "semantic search", "embeddings", "prompt engineering", "data visualization"]
+other_skills = ["c++", "microservices", "fastapi", "scikit-learn", "rag", "xgboost", "azure", "mysql",
+  "sql server", "html", "css", "linux", "power automate", "streamlit"]
+
+[discovery]
+# Every Greenhouse / Lever / Ashby link found in the GitHub lists, Adzuna etc. reveals a company board.
+# Boards are saved in data/boards.json and searched for ALL their internships, oldest-checked first.
+enabled = true
+max_boards_per_run = 60    # per system (Greenhouse, Lever, Ashby)
+
+[auto_apply]
+# Fully automatic applying, run by run.sh after tailoring (python apply.py --auto).
+# mode: "off" = you apply with python apply.py | "dry-run" = fill + screenshot, don't submit |
+#       "submit" = fill, answer, and click Submit automatically
+mode = "submit"
+max_submits_per_day = 20
+headless = true                    # no browser window (needed for cron / GitHub)
+answer_questions_with_claude = true  # remaining required questions, from your master bank only
+accept_attestations = true         # tick "I certify the information is true" / "I agree" boxes
+only_bank_evidence = true          # never auto-send a resume with skills/projects not in your bank
+follow_job_board_apply = true      # on Adzuna/RemoteOK/... pages, click "Apply" through to the company form
+# When an employer emails you a code, "Finish" on the dashboard waits this many minutes for you to type it there.
+code_wait_minutes = 15
+# With "Show the browser" on, stop before Submit so you can check the form (Submit it for me / Skip).
+review_before_submit = true
+# When an application needs you, leave it open in its browser tab right where it stopped and move on to the next
+# one; when all are done, keep those tabs open this many hours for you (the dashboard's Needs you panel).
+# Night runs then use a visible browser (it works behind the lock screen).
+keep_open_when_stuck = true
+keep_open_hours = 12
+
+[assistant]
+# Claude helper: takes over when an application gets stuck (no form, multi-page form, unanswered required
+# question, no Submit button, errors after Submit, crash). Uses the Claude API if ANTHROPIC_API_KEY is in .env
+# (set it on the dashboard), otherwise your Claude Code login. It never solves CAPTCHAs, enters emailed codes,
+# creates accounts, or types anything that isn't in your answers / tailored resume / cover letter.
+enabled = true
+model = "claude-sonnet-5-5"     # claude-sonnet-5-5 (fast) | claude-opus-5-5 (best) | claude-haiku-5-5 (cheapest)
+max_steps_per_job = 12
+max_calls_per_run = 80
+
+[notify]
+# Notifications on this Mac and on your phone, with the free ntfy app (https://ntfy.sh). Set up the phone on the
+# dashboard (Phone panel): it shows your private topic name (JH_NTFY_TOPIC in .env, never committed).
+# Alerts carry job titles, companies, counts and resume file names only, never your answers or the dashboard key.
+mac = true                 # Notification Center banners on this Mac
+phone = false              # alerts on your phone (ntfy)
+ntfy_server = "https://ntfy.sh"   # or your own ntfy server
+progress_every = 5         # during a run, alert after every N applications sent (0 = only the end-of-run summary)
+morning_report = true      # send the morning report: every application sent, with the resume used
+
+[remote]
+# Open the dashboard from your phone, anywhere, over Tailscale (a private network of your own devices; install the
+# Tailscale app on this Mac and your phone, same account). Phone requests need the secret link from the dashboard.
+tailscale = true
+# Plugged in, the Mac never sleeps on its own. On battery it sleeps after a few idle minutes and the dashboard goes
+# offline: true keeps it awake on battery too (drains the battery). A closed lid always sleeps a MacBook.
+stay_awake_on_battery = false
+
+[eligibility]
+# Jobs that fail these checks are never tailored or applied to (listed in the report instead).
+skip_government = true              # .gov/.mil, agencies, national labs, public sector, DoD
+skip_security_screening = true      # clearance, public trust, polygraph
+skip_citizenship_required = true    # U.S. citizen / green card / "U.S. person" / ITAR / export-controlled
+# skip_no_sponsorship: skip jobs that say they don't sponsor, UNLESS they say they accept CPT/OPT
+# (no H-1B is fine then). Jobs that refuse CPT/OPT/F-1 students are always skipped.
+skip_no_sponsorship = true
+# Workday, Taleo, iCIMS, SuccessFactors, Oracle... need an account per company; can't be automated.
+skip_account_walls = true
+# Defense/government contractors: nearly all roles need citizenship + clearance.
+defense_contractors = ["Lockheed Martin", "Raytheon", "RTX", "Northrop Grumman", "General Dynamics",
+  "L3Harris", "BAE Systems", "Leidos", "Booz Allen", "Booz Allen Hamilton", "SAIC", "CACI",
+  "ManTech", "Peraton", "Parsons", "Huntington Ingalls", "Sierra Nevada", "Anduril", "MITRE",
+  "Aerospace Corporation", "Johns Hopkins APL", "MIT Lincoln Laboratory", "Sandia", "Los Alamos",
+  "Lawrence Livermore", "Oak Ridge", "Safran", "Thales", "Textron", "Elbit", "Kratos",
+  "Shield AI", "Saronic", "Epirus", "Hermeus", "Castelion", "Aerojet Rocketdyne", "Mercury Systems",
+  "Honeywell Aerospace", "Collins Aerospace", "Pratt & Whitney", "Boeing Defense", "Airbus Defence",
+  "Leonardo DRS", "Curtiss-Wright", "Teledyne FLIR", "V2X", "Amentum", "KBR", "Jacobs"]
+
+[profile]
+# Your contact details, EEO answers, work authorization etc. live in answers.toml.
+# The tailoring skill uses the master resume bank inside the skill itself.
+tailor_skill = "jd-resume-tailor"
+
+# Claude model for tailoring: "sonnet" is faster and uses much less of your allowance;
+# "opus" is the most capable. Leave "" to use your Claude Code default.
+tailor_model = "opus"
+
+# Minutes allowed per job for the skill (resume + cover letter + ATS checks).
+tailor_timeout_minutes = 30
+
+# ---------------------------------------------------------------
+# Sources. Remove or set to false/[] to turn one off.
+# ---------------------------------------------------------------
+[sources]
+# Company job boards with public JSON APIs. Use the company's board name,
+# e.g. boards.greenhouse.io/stripe -> "stripe", jobs.lever.co/palantir -> "palantir",
+# jobs.ashbyhq.com/openai -> "openai". These are examples; add the companies you want.
+greenhouse = ["stripe", "airbnb", "databricks", "discord", "cloudflare", "coinbase", "robinhood",
+              "anthropic", "figma", "datadog", "dropbox", "pinterest", "lyft", "instacart", "reddit",
+              "affirm", "brex", "gusto", "asana", "duolingo", "samsara", "mongodb", "twilio",
+              "elastic", "okta", "squarespace", "doordash", "roblox", "scaleai", "nuro"]
+lever = ["palantir", "spotify"]
+ashby = ["openai", "notion", "ramp"]
+
+# Company job boards found in links from the other sources are added automatically (see [discovery]).
+
+# Job sites with public APIs
+remoteok = true
+remotive = true
+arbeitnow = false   # European job board (mostly Germany/EU roles)
+jobicy = true
+himalayas = true
+hn_whos_hiring = true
+themuse = ["Software Engineering", "Data and Analytics"]
+
+# GitHub repos in the SimplifyJobs format: Summer 2027 + off-season 2027 internships/co-ops.
+# exclude_terms drops terms that start before you're available.
+[[sources.github.repos]]
+name = "SimplifyJobs/Summer2027-Internships"
+branch = "dev"
+exclude_terms = ["Spring 2027", "Winter 2027"]
+
+# Community list by Vansh & Ouckah (CSCareers Discord): U.S./Canada/remote internships and co-ops.
+[[sources.github.repos]]
+name = "vanshb03/Summer2027-Internships"
+branch = "dev"
+exclude_terms = ["Spring 2027", "Winter 2027"]
+
+[sources.adzuna]
+# Adzuna aggregates postings from many U.S. job sites .
+# Keys: set ADZUNA_APP_ID and ADZUNA_APP_KEY in your environment (recommended; same names as your
+# Demo Project .env), or paste them below. Free keys: https://developer.adzuna.com
+enabled = true
+app_id = ""
+app_key = ""
+country = "us"
+where = ""
+title_only = true          # search terms must be in the job title
+max_days_old = 3
+pages_per_search = 2       # 50 results per page
+results_per_page = 50
+searches = ["software engineer intern", "software engineering intern", "software developer intern",
+            "machine learning intern", "ai engineer intern", "data engineer intern", "data science intern",
+            "cloud engineer intern", "backend intern", "co-op software", "co-op engineer",
+            "solutions architect intern", "ml engineer intern"]

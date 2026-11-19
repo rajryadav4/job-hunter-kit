@@ -1,0 +1,38 @@
+# Secrets: never commit
+.env
+
+# Personal answers (address, phone, EEO answers): kept on this Mac only.
+# answers.example.toml shows the format.
+answers.toml
+answers.new.toml
+
+# Your job-search history, resumes and browser logins: kept on this Mac only
+data/
+applications/
+reports/
+logs/
+backups/
+
+# Python / macOS clutter
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# LaTeX build leftovers inside the skill
+skill/**/build/
+skill/**/*.aux
+skill/**/*.log
+skill/**/*.out
+skill/**/assets/*.pdf
+
+# Launch video and its working files (made with /brag): kept on this Mac only
+brag-output/
+jobhunter.mp4
+
+# The tests' made-up answers are part of the kit
+!tests/fixtures/answers.toml
+# Your resume bank and resumes (built at setup from your resume): kept on this computer only
+skill/*/references/master-resume-bank.md
+skill/*/references/original-resumes/*
+!skill/*/references/original-resumes/README.md

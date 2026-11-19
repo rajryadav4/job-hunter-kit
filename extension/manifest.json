@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Job Hunter",
+  "version": "0.1.0",
+  "description": "Fills a job application from Job Hunter on your Mac. You check it and press Submit yourself.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://*.greenhouse.io/*", "https://*.ashbyhq.com/*", "https://*.lever.co/*", "https://*.workable.com/*",
+    "https://*.breezy.hr/*", "https://*.recruitee.com/*", "https://*.rippling.com/*", "https://*.bamboohr.com/*",
+    "https://*.smartrecruiters.com/*", "https://*.workatastartup.com/*", "https://*.ycombinator.com/*"
+  ],
+  "optional_host_permissions": ["https://*/*"],
+  "background": {"service_worker": "background.js"},
+  "action": {"default_popup": "popup.html", "default_title": "Fill this application",
+             "default_icon": {"16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png"}},
+  "options_page": "options.html",
+  "icons": {"16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png"}
+}

@@ -1,0 +1,4 @@
+Policy Number: INS-2041
+Insured: Jane Doe
+Premium: $1,200
+Coverage: Auto

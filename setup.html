@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Hunter setup</title>
+<style>
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#18212f; --mut:#626b79; --line:#d9dee5;
+  --act:#2d5be3; --act-ink:#ffffff; --ok:#16794c; --ok-bg:#e3f3ea; --warn:#9a5a06; --warn-bg:#fbefd9; --bad:#a32d2d;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#12161c; --surface:#1a2029; --ink:#e7eaee; --mut:#9aa3b0; --line:#2c3440;
+  --act:#7fa0ff; --act-ink:#0e1420; --ok:#4cc38a; --ok-bg:#16301f; --warn:#f0b44c; --warn-bg:#33270f; --bad:#f09595; color-scheme: dark;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Avenir Next","Avenir",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 80px}
+h1{font-size:26px;margin:0 0 4px}
+.lead{color:var(--mut);margin:0 0 20px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0;list-style:none}
+.steps button{border:1px solid var(--line);background:var(--surface);color:var(--mut);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.steps button[aria-current="step"]{background:var(--act);border-color:var(--act);color:var(--act-ink);font-weight:600}
+.steps button.done{color:var(--ok);border-color:var(--ok)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.panel h2{margin:0 0 2px;font-size:20px}
+.panel > p.help{margin:0 0 16px}
+.help{color:var(--mut);font-size:13px}
+.q{display:grid;grid-template-columns:minmax(180px,280px) 1fr;gap:6px 18px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.q:first-of-type{border-top:0}
+.q > label, .q > .lbl{font-weight:600;font-size:14px;padding-top:6px}
+.q .req{color:var(--bad);font-weight:400}
+.q small{display:block;font-weight:400;color:var(--mut);font-size:12.5px;margin-top:2px}
+input[type=text],input[type=email],input[type=url],input[type=number],input[type=date],input[type=month],select,textarea{
+  width:100%;font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--act);outline-offset:1px}
+.yn{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.yn button{border:0;background:var(--surface);color:var(--ink);padding:7px 18px;font:inherit;font-size:14px;cursor:pointer}
+.yn button + button{border-left:1px solid var(--line)}
+.yn button[aria-pressed="true"]{background:var(--act);color:var(--act-ink);font-weight:600}
+.ticks{display:flex;flex-wrap:wrap;gap:6px}
+.ticks label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:14px;cursor:pointer;background:var(--surface)}
+.ticks label:has(input:checked){border-color:var(--act);background:color-mix(in srgb, var(--act) 12%, var(--surface))}
+.nav{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:18px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+.btn:hover{border-color:var(--act)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--act);border-color:var(--act);color:var(--act-ink);font-weight:600}
+.review h3{font-size:15px;margin:18px 0 4px}
+.review dl{display:grid;grid-template-columns:minmax(160px,260px) 1fr;gap:2px 14px;margin:0;font-size:14px}
+.review dt{color:var(--mut)}
+.review dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.todo{color:var(--warn)}
+.checks{list-style:none;padding:0;margin:8px 0 0}
+.checks li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline}
+.checks li:first-child{border-top:0}
+.checks li > span:first-child{white-space:nowrap;min-width:46px}
+.checks li > span:last-child{min-width:0}
+code{word-break:break-all;font-size:12.5px}
+.ok{color:var(--ok);font-weight:600}
+.no{color:var(--warn);font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+@media (max-width:640px){.q{grid-template-columns:1fr}.review dl{grid-template-columns:1fr}.review dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Set up Job Hunter</h1>
+  <p class="lead">Answer once; Job Hunter fills application forms from these answers and tailors every resume from your own.
+    Everything stays on this computer (answers.toml and config.toml in the project folder). You can come back and change anything.</p>
+  <ol class="steps" id="steps" aria-label="Setup steps"></ol>
+  <section class="panel" id="panel" aria-live="polite"></section>
+  <div class="nav">
+    <button class="btn" id="back">Back</button>
+    <span class="help" id="where"></span>
+    <span style="display:flex;gap:8px"><button class="btn" id="saveNow">Save for now</button><button class="btn primary" id="next">Next</button></span>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const post = (url, body) => fetch(url, {method: "POST", headers: {"Content-Type": "application/json", "X-Job-Hunter": "1"}, body: JSON.stringify(body || {})}).then(r => r.json());
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3200); }
+
+let S = null, V = {}, step = 0, dirty = false;
+const STEPS = () => [...S.steps, ["review", "Review and finish", "Check your answers, save them, and build your master resume bank."]];
+
+function shown(f) { if (!f.show) return true; const [k, v] = f.show.split("="); return V[k] === v; }
+
+function control(f) {
+  const id = `f_${f.id}`, v = V[f.id];
+  switch (f.kind) {
+    case "textarea": return `<textarea id="${id}" data-f="${f.id}">${esc(v)}</textarea>`;
+    case "yesno": return `<span class="yn" role="group" aria-label="${esc(f.label)}">${["Yes", "No"].map(o =>
+      `<button type="button" data-yn="${f.id}" data-v="${o}" aria-pressed="${v === o}">${o}</button>`).join("")}</span>`;
+    case "choice": return `<select id="${id}" data-f="${f.id}"><option value="">Choose…</option>${f.options.map(o =>
+      `<option value="${esc(o)}" ${v === o ? "selected" : ""}>${esc((f.labels || {})[o] || o)}</option>`).join("")}</select>`;
+    case "multi": return `<span class="ticks" role="group" aria-label="${esc(f.label)}">${f.options.map(o =>
+      `<label><input type="checkbox" data-m="${f.id}" value="${esc(o)}" ${(v || []).includes(o) ? "checked" : ""}> ${esc(o)}</label>`).join("")}</span>`;
+    case "list": return `<input type="text" id="${id}" data-f="${f.id}" value="${esc((v || []).join(", "))}">`;
+    case "file": return `<input type="file" id="${id}" accept=".pdf,.docx,.txt,.md"><div class="help" id="fileState">${S.status.resume
+      ? "A resume is already in the skill; adding another one replaces nothing, Claude reads them all." : "No resume added yet."}</div>`;
+    case "number": return `<input type="number" id="${id}" data-f="${f.id}" value="${esc(v)}" ${f.min != null ? `min="${f.min}"` : ""} ${f.max != null ? `max="${f.max}"` : ""} style="max-width:140px">`;
+    default: return `<input type="${["email", "url", "date", "month"].includes(f.kind) ? f.kind : "text"}" id="${id}" data-f="${f.id}" value="${esc(v)}">`;
+  }
+}
+
+function fmt(f, v) {
+  if (Array.isArray(v)) return v.length ? v.join(", ") : "";
+  if (f.kind === "choice") return (f.labels || {})[v] || v || "";
+  return v ?? "";
+}
+
+function renderSteps() {
+  $("#steps").innerHTML = STEPS().map(([k, t], i) => `<li><button data-step="${i}" ${i === step ? 'aria-current="step"' : ""}
+    class="${i < step ? "done" : ""}">${i + 1}. ${esc(t)}</button></li>`).join("");
+}
+
+function render() {
+  renderSteps();
+  const [key, title, help] = STEPS()[step];
+  $("#where").textContent = `Step ${step + 1} of ${STEPS().length}`;
+  $("#back").disabled = step === 0;
+  $("#next").textContent = step === STEPS().length - 1 ? "Save everything" : "Next";
+  if (key === "review") return renderReview();
+  const fs = S.fields.filter(f => f.step === key && shown(f));
+  $("#panel").innerHTML = `<h2>${esc(title)}</h2><p class="help">${esc(help)}</p>` + fs.map(f => {
+    const lab = `${esc(f.label)}${f.required ? ' <span class="req" aria-label="required">*</span>' : ""}${f.help ? `<small>${esc(f.help)}</small>` : ""}`;
+    const isGroup = ["yesno", "multi"].includes(f.kind);
+    return `<div class="q">${isGroup ? `<span class="lbl">${lab}</span>` : `<label for="f_${f.id}">${lab}</label>`}<div>${control(f)}</div></div>`;
+  }).join("");
+}
+
+function renderReview() {
+  const st = S.status, miss = S.missing || [];
+  $("#panel").innerHTML = `<h2>Review and finish</h2><p class="help">Tap a step above to change anything. "Save everything" writes
+      answers.toml and config.toml (a copy of the old answers.toml goes to backups/).</p>
+    ${miss.length ? `<p class="todo">Still needed: ${esc(miss.join(", "))}</p>` : ""}
+    <div class="review">${S.steps.map(([k, t]) => `<h3>${esc(t)}</h3><dl>${S.fields.filter(f => f.step === k && f.kind !== "file" && shown(f)).map(f =>
+      `<dt>${esc(f.label)}</dt><dd>${fmt(f, V[f.id]) ? esc(fmt(f, V[f.id])) : '<span class="todo">not answered</span>'}</dd>`).join("")}</dl>`).join("")}</div>
+    <h3 style="margin-top:22px">After saving</h3>
+    <ul class="checks">
+      <li><span class="${st.answers ? "ok" : "no"}">${st.answers ? "Done" : "To do"}</span><span>Answers saved (answers.toml, config.toml)</span></li>
+      <li><span class="${st.skill ? "ok" : "no"}">${st.skill ? "Done" : "To do"}</span><span>Resume skill installed at <code>${esc(st.skill_dir)}</code>${st.skill ? "" : " (Claude Code does this during setup)"}</span></li>
+      <li><span class="${st.resume ? "ok" : "no"}">${st.resume ? "Done" : "To do"}</span><span>Your resume added (Your resume step)</span></li>
+      <li><span class="${st.bank ? "ok" : "no"}">${st.bank ? "Done" : "To do"}</span><span>Master resume bank built from your resume${st.bank_time ? ` (${esc(st.bank_time.replace("T", " "))})` : ""}
+        <br><button class="btn" id="buildBank" ${st.skill && st.resume ? "" : "disabled"}>${st.bank ? "Build it again" : "Build my resume bank"}</button>
+        <span class="help">Claude Code reads your resume and writes the bank (a few minutes). Check it afterwards: every fact must be true.</span></span></li>
+      <li><span class="no">Next</span><span>A practice run: on the dashboard, paste 2 job links under <b>What should it apply to?</b>, tick <b>Practice</b>,
+        and check both resumes and one filled form. Then switch <b>When a resume is ready</b> to Submit.</span></li>
+    </ul>
+    <p style="margin-top:16px"><a class="btn" href="/">Open the dashboard</a></p>`;
+}
+
+function collect() {
+  $$("[data-f]").forEach(el => {
+    const f = S.fields.find(x => x.id === el.dataset.f);
+    V[f.id] = f.kind === "list" ? el.value.split(",").map(s => s.trim()).filter(Boolean) : el.value;
+  });
+  const multis = new Set($$("[data-m]").map(el => el.dataset.m));
+  multis.forEach(id => V[id] = $$(`[data-m="${id}"]:checked`).map(el => el.value));
+}
+
+async function save(quiet) {
+  collect();
+  const r = await post("/api/setup", {values: V});
+  if (!r.ok) { toast(r.message || r.error || "Couldn't save"); return false; }
+  dirty = false; S.missing = r.missing; await reload();
+  if (!quiet) toast(r.missing.length ? `Saved. Still needed: ${r.missing.slice(0, 3).join(", ")}${r.missing.length > 3 ? "…" : ""}` : "Saved");
+  return true;
+}
+
+async function reload() {
+  const d = await (await fetch("/api/setup")).json();
+  S = {...S, status: d.status, missing: d.missing};
+}
+
+document.addEventListener("click", async e => {
+  const yn = e.target.closest("[data-yn]");
+  if (yn) { V[yn.dataset.yn] = yn.dataset.v; dirty = true; collect(); render(); return; }
+  const sb = e.target.closest("[data-step]");
+  if (sb) { collect(); step = +sb.dataset.step; render(); window.scrollTo(0, 0); return; }
+  if (e.target.id === "buildBank") {
+    if (dirty && !(await save(true))) return;
+    const r = await post("/api/run", {task: "bank"});
+    toast(r.ok ? "Building your master resume bank. It shows on the dashboard; this takes a few minutes." : (r.message || r.error));
+  }
+});
+document.addEventListener("change", async e => {
+  dirty = true;
+  if (e.target.matches("[data-f], [data-m]")) { collect(); if (S.fields.some(f => f.show && f.show.startsWith(e.target.dataset.f + "="))) render(); }
+  if (e.target.type === "file" && e.target.files[0]) {
+    const file = e.target.files[0];
+    if (file.size > 5_000_000) { toast("That file is over 5 MB"); return; }
+    $("#fileState").textContent = "Reading your resume…";
+    const r = await fetch(`/api/setup/resume?name=${encodeURIComponent(file.name)}`, {method: "POST", headers: {"X-Job-Hunter": "1"}, body: file}).then(r => r.json());
+    $("#fileState").textContent = r.ok ? `Added ${file.name}: ${r.chars} characters read. Claude builds your bank from it in the last step.` : (r.message || r.error);
+    if (r.ok) await reload();
+  }
+});
+$("#back").addEventListener("click", () => { collect(); step = Math.max(0, step - 1); render(); window.scrollTo(0, 0); });
+$("#next").addEventListener("click", async () => {
+  if (step === STEPS().length - 1) { if (await save()) render(); return; }
+  collect(); step++; render(); window.scrollTo(0, 0);
+});
+$("#saveNow").addEventListener("click", async () => { if (await save()) render(); });
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+(async () => {
+  const d = await (await fetch("/api/setup")).json();
+  S = d; V = d.values; render();
+})();
+</script>
+</body>
+</html>

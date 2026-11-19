@@ -1,0 +1,420 @@
+# Test copy of answers.toml with made-up personal values (used only by tests/run_all.py).
+# =====================================================================
+# your application answers. apply.py fills forms from this file.
+#
+# Anything set to "TODO" is unanswered: apply.py leaves that field blank
+# and lists it for you, so a wrong answer never gets submitted.
+# Facts come from your master resume bank unless noted.
+# =====================================================================
+
+[personal]
+first_name = "Test"
+middle_name = "SKIP"                # you have no middle name; left blank
+last_name = "Person"
+full_name = "Test Person"
+preferred_name = "Test"
+pronouns = "He/him"
+name_pronunciation = "AL-eks ree-VAIR-uh"   # "How do you pronounce your name?"
+email = "test@example.com"
+phone = "+1 (555) 555-0100"
+phone_digits = "5555550100"
+phone_country = "United States (+1)"
+phone_device_type = "Mobile"        # Workday asks Mobile / Home / Work
+# Street address, city, state and ZIP are picked per job from [address.*] below,
+# using the city the resume skill chose for that job (Seattle / San Jose / Boston).
+country = "United States"
+linkedin = "https://www.linkedin.com/in/test"
+github = "https://github.com/test"
+website = "https://test.example.com/"
+over_18 = "Yes"
+citizenship_country = "Prefer not to say"
+citizenship_country_fallback = "India"      # used only when the question is required / has no decline option
+
+# ---------------------------------------------------------------------
+# Addresses by job location (same rule as the resume header):
+# Boston / Massachusetts -> boston, California -> san_jose, everything else -> seattle
+# ---------------------------------------------------------------------
+[address.seattle]
+county = "King"   # the county the city is in (Oracle and Workday ask)
+street_address = "1 Test St"
+city = "Seattle"
+state = "Washington"
+state_code = "WA"
+postal_code = "98105"
+
+[address.san_jose]   # Example State University – Silicon Valley campus
+county = "Santa Clara"   # the county the city is in (Oracle and Workday ask)
+street_address = "200 Example Ave"
+city = "San Jose"
+state = "California"
+state_code = "CA"
+postal_code = "95113"
+
+[address.boston]     # Example State University – Boston campus
+county = "Suffolk"   # the county the city is in (Oracle and Workday ask)
+street_address = "300 Example Blvd"
+city = "Boston"
+state = "Massachusetts"
+state_code = "MA"
+postal_code = "02115"
+
+[education]
+school = "Example State University"
+degree = "Master of Science"
+degree_short = "MS"
+major = "Computer Science"
+graduation = "May 2028"
+graduation_month = "May"
+graduation_year = "2028"
+start_year = "2026"                  # MS start (your an earlier application)
+current_year = "1st year Master's"   # "What is your current University grade?": MS started fall 2026
+gpa = "4.0"
+gpa_scale = "4.0"
+currently_enrolled = "Yes"
+bachelor_school = "Example Institute of Technology"
+bachelor_degree = "Bachelor of Technology"
+bachelor_major = "Computer Science and Engineering"
+bachelor_gpa = "7.58/10"
+bachelor_graduation = "July 2025"
+highest_degree = "Bachelor's Degree"   # completed degree; the MS is in progress
+
+[experience]
+most_recent_employer = "Acme"
+most_recent_title = "Software Engineer"
+most_recent_dates = "September 2025 - August 2026"
+currently_employed = "No"
+years_experience = "1"
+previously_employed_here = "No"      # change for Acme / Globex applications
+
+[work_authorization]
+legally_authorized_us = "Yes"        # F-1, co-op authorized through CPT
+requires_sponsorship_now = "No"      # your answer
+requires_sponsorship_future = "No"   # your answer — CONFIRM, see notes from Claude
+visa_status = "F-1 student visa (co-op authorized through CPT via Example State University)"
+on_f1 = "Yes"
+uses_cpt = "Yes"
+opt_eligible = "Yes"                 # "Are you eligible for Optional Practical Training (OPT)?"
+stem_opt_eligible = "Yes"            # "...eligible for a 24-month STEM OPT extension?" (STEM MS)
+requires_employer_support = "Yes"     # "...require sponsorship or support from an employer (e.g. F-1 OPT/CPT...)?": CPT needs your employer (you sent Yes on an earlier employer)
+requires_work_authorization = "Yes"  # "Do you require work authorization?": F-1 students need CPT/OPT
+authorization_type = "CPT"           # "If you require work authorization, what kind?"
+us_citizen = "No"
+permanent_resident = "No"
+us_person_export_control = "No"      # F-1 holders aren't "U.S. persons" under ITAR/EAR
+security_clearance = "No"
+willing_to_obtain_clearance = "No"
+
+[eeo]
+gender = "Male"
+transgender = "No"
+sexual_orientation = "Straight / Heterosexual"
+hispanic_latino = "Decline to self-identify"
+race_ethnicity = "Decline to self-identify"
+veteran = "I am not a protected veteran"
+disability = "No, I do not have a disability and have not had one in the past"
+
+[availability]
+internship_term = "Both"                # "Which internship term are you interested in?"
+internship_term_fallback = "Summer 2027"  # when a form offers no "Both"
+job_types = "Internship, Co-op"
+earliest_start = "May 27, 2027"
+coop_duration = "4 to 8 months (Summer / Fall 2027)"
+willing_to_relocate = "Yes"
+preferred_locations = "Open to any U.S. location"
+work_mode = "Open to Remote, Hybrid, or Onsite"
+onsite_ok = "Yes"                    # "This role is on-site 5 days a week. Are you able to...?"
+travel = "Up to 25%"
+notice_period = "Immediately available"   # you're between Acme and co-op; change if not
+
+[compensation]
+# SKIP = leave blank; the fallback is used only if the question is required.
+expected_hourly = "SKIP"
+expected_hourly_fallback = "$50/hour"
+expected_salary = "SKIP"
+expected_salary_fallback = "$50/hour"
+salary_flexible = "Yes"
+
+[misc]
+how_did_you_hear = "Online job board"
+how_did_you_hear_fallback = "Other"   # a form with no job-board choice
+relatives_at_company = "No"
+has_company_account = "No"           # "Do you have a Duolingo account? If yes, what is your username?"
+non_compete = "No"
+background_check_consent = "Yes"
+drug_test_consent = "Yes"
+sms_consent = "Yes"
+languages = "English (professional), Hindi (native), Marathi (native), German (A1)"
+
+# =====================================================================
+# Question matching. Rules are checked top to bottom; the first whose
+# regex matches the question text wins. "answer" points into the tables
+# above (or use text = "..." for a fixed answer).
+# Put specific rules above general ones (e.g. "future sponsorship" above "sponsorship").
+# =====================================================================
+
+[[rule]]
+match = "sponsorship or support|support from (an |the |your )?employer|(sponsor|support)[^?]{0,150}\\bcpt\\b"
+answer = "work_authorization.requires_employer_support"
+[[rule]]
+match = "^(?!.*(sponsor|support)).*eligib.{0,60}(24[- ]month|stem opt|opt extension)"
+answer = "work_authorization.stem_opt_eligible"
+[[rule]]
+match = "^(?!.*(sponsor|support)).*eligib.{0,60}(\\bopt\\b(?![- ]?(in|out)\\b)|optional practical training)"
+answer = "work_authorization.opt_eligible"
+[[rule]]
+match = "authori[sz]ation.{0,20}(what|which) (kind|type)|(what|which) (kind|type) of (work )?(authori[sz]ation|visa|work permit)"
+answer = "work_authorization.authorization_type"
+[[rule]]
+match = "^(do|will) you (now or in the future )?(require|need) (work authori[sz]ation|authori[sz]ation to work)(?!.*sponsor)"
+answer = "work_authorization.requires_work_authorization"
+[[rule]]
+match = "(future|ever|later).*(sponsor|h-?1b)|sponsor.*(future|now or)"
+answer = "work_authorization.requires_sponsorship_future"
+[[rule]]
+match = "sponsor|h-?1b"
+answer = "work_authorization.requires_sponsorship_now"
+[[rule]]
+match = "(legally )?(authori[sz]ed|eligible) to work|work authori[sz]ation|right to work"
+answer = "work_authorization.legally_authorized_us"
+[[rule]]
+match = "(are you|currently|do you hold).*(f-?1|student visa)|f-?1 (student|visa) status"
+answer = "work_authorization.on_f1"
+[[rule]]
+match = "cpt|curricular practical training"
+answer = "work_authorization.uses_cpt"
+[[rule]]
+match = "visa (status|type)|immigration status|current (work )?status"
+answer = "work_authorization.visa_status"
+[[rule]]
+match = "u\\.?s\\.? person|\\bitar\\b|export control|\\bear\\b|export administration"
+answer = "work_authorization.us_person_export_control"
+[[rule]]
+match = "country of citizenship|citizenship country|nationality|which country.*citizen"
+answer = "personal.citizenship_country"
+[[rule]]
+match = "(u\\.?s\\.?|united states) citizen|citizenship"
+answer = "work_authorization.us_citizen"
+[[rule]]
+match = "permanent resident|green card"
+answer = "work_authorization.permanent_resident"
+[[rule]]
+match = "obtain.*clearance|eligible.*clearance"
+answer = "work_authorization.willing_to_obtain_clearance"
+[[rule]]
+match = "clearance"
+answer = "work_authorization.security_clearance"
+
+[[rule]]
+match = "veteran|military"
+answer = "eeo.veteran"
+[[rule]]
+match = "disabilit"
+answer = "eeo.disability"
+[[rule]]
+match = "hispanic|latin"
+answer = "eeo.hispanic_latino"
+[[rule]]
+match = "race|ethnic"
+answer = "eeo.race_ethnicity"
+[[rule]]
+match = "transgender"
+answer = "eeo.transgender"
+[[rule]]
+match = "sexual orientation"
+answer = "eeo.sexual_orientation"
+[[rule]]
+match = "gender|^sex$|\\bsex\\b"
+answer = "eeo.gender"
+[[rule]]
+match = "pronounc|pronunciation"
+answer = "personal.name_pronunciation"   # not in your answers: left for you
+[[rule]]
+match = "pronoun(?!ce)"
+answer = "personal.pronouns"
+
+[[rule]]
+match = "preferred (first )?name|nickname"
+answer = "personal.preferred_name"
+[[rule]]
+match = "first name|given name"
+answer = "personal.first_name"
+[[rule]]
+match = "middle name"
+answer = "personal.middle_name"
+[[rule]]
+match = "last name|family name|surname"
+answer = "personal.last_name"
+[[rule]]
+match = "^(full )?name\\b|legal name|your (full )?name|full name"
+answer = "personal.full_name"
+[[rule]]
+match = "e-?mail"
+answer = "personal.email"
+[[rule]]
+match = "country code|phone country"
+answer = "personal.phone_country"
+[[rule]]
+match = "device type|phone type|type of phone"
+answer = "personal.phone_device_type"
+[[rule]]
+match = "phone|mobile|cell"
+answer = "personal.phone"
+[[rule]]
+match = "^(?!.*how did you (first )?(hear|find|learn)).*linkedin"   # not "How did you hear about us? (eg LinkedIn...)"
+answer = "personal.linkedin"
+[[rule]]
+match = "github"
+answer = "personal.github"
+[[rule]]
+match = "website|portfolio|personal (site|url)|other url"
+answer = "personal.website"
+[[rule]]
+match = "^(home |mailing |current |full |residential )?address$"   # one box for the whole address
+answer = "personal.full_address"
+[[rule]]
+match = "street|address line|^address"
+answer = "personal.street_address"
+[[rule]]
+match = "zip|postal"
+answer = "personal.postal_code"
+[[rule]]
+match = "^county\\b[^?]*$"   # "County *", not a question about it
+answer = "personal.county"
+[[rule]]
+match = "^city|\\bcity\\b"
+answer = "personal.city"
+[[rule]]
+match = "^state|province|\\bstate\\b"
+answer = "personal.state"
+[[rule]]
+match = "current location|where are you (located|based)|^location"
+answer = "personal.location"
+[[rule]]
+match = "^country|country (do |are )?you (currently )?(live|reside|based)|country of residence|which country do you live"
+answer = "personal.country"
+[[rule]]
+match = "18 years|at least 18|over 18|legal age"
+answer = "personal.over_18"
+
+[[rule]]
+match = "(undergrad(uate)?|bachelor'?s?|b\\.?tech) (degree )?(gpa|grade point)|(gpa|grade point).{0,30}(undergrad|bachelor)"
+answer = "education.bachelor_gpa"
+[[rule]]
+match = "gpa|grade point"
+answer = "education.gpa"
+[[rule]]
+match = "(university|school|college|academic|class) (grade|year|standing|level)|year (in|of) (school|college|study|your program)|(what|which) year .{0,20}(school|college|program|study)|current (grade|year)\\b|class standing|grade level"
+answer = "education.current_year"
+[[rule]]
+match = "graduation (date|year|month)|expected graduation|(degree )?completion date|when (do|will) you (graduate|complete)"
+answer = "education.graduation"
+[[rule]]
+match = "highest (level of )?(education|degree)"
+answer = "education.highest_degree"
+[[rule]]
+match = "currently enrolled|current student|enrolled in|still (a )?student|currently (a )?student|currently attend"
+answer = "education.currently_enrolled"
+[[rule]]
+match = "^school|university|college|institution"
+answer = "education.school"
+[[rule]]
+match = "^degree"
+answer = "education.degree"
+[[rule]]
+match = "major|field of study|discipline"
+answer = "education.major"
+
+[[rule]]
+match = "(current or former|former or current|past or present) .{0,30}(employee|intern|worker|contractor|vendor)"
+answer = "experience.previously_employed_here"
+[[rule]]
+match = "(previously|ever|formerly) (been )?(employed|worked)|worked (here|for us|for .* before)"
+answer = "experience.previously_employed_here"
+[[rule]]
+match = "current (employer|company)|most recent (employer|company)"
+answer = "experience.most_recent_employer"
+[[rule]]
+match = "current (job )?title|most recent (job )?title"
+answer = "experience.most_recent_title"
+[[rule]]
+match = "years of (professional |relevant )?experience"
+answer = "experience.years_experience"
+
+[[rule]]
+match = "internship term|which term|which (season|semester|session)|term (are you|would you)"
+answer = "availability.internship_term"
+[[rule]]
+match = "start date|available to start|earliest.*start|when (can|could|would) you (start|begin|join)|(from )?when are you available|availab(le|ility) (date|from|starting)|date available|^what is your availability\\??$|(be able|available) to (begin|start|join)"
+answer = "availability.earliest_start"
+[[rule]]
+match = "co-?op (duration|length)|how long.*(co-?op|internship)|internship duration"
+answer = "availability.coop_duration"
+[[rule]]
+match = "relocat"
+answer = "availability.willing_to_relocate"
+[[rule]]
+match = "(are you|will you be|able|willing|comfortable|okay|ok|can you).*(on-?site|in[- ]office|in[- ]person|commute|relocat)|requires? (working )?(on-?site|in[- ]office|in[- ]person)|require[sd]? you to (be|work) (on-?site|in[- ]office|in[- ]person)|(on-?site|in[- ]office|in[- ]person).*(align|expectation)|(willing|able) to work (from|at|in) (the|an|our) office"
+answer = "availability.onsite_ok"
+[[rule]]
+match = "preferred (work |office )?locations?|where would you (like|prefer) to work"
+answer = "availability.preferred_locations"
+[[rule]]
+match = "remote|hybrid|on-?site|in office|work arrangement"
+answer = "availability.work_mode"
+[[rule]]
+match = "travel"
+answer = "availability.travel"
+[[rule]]
+match = "notice period"
+answer = "availability.notice_period"
+
+[[rule]]
+match = "(salary|pay|compensation|hourly|wage).*(align|work for you|acceptable|okay|comfortable|meet your)|(align|comfortable).*(salary|pay|compensation)"
+answer = "compensation.salary_flexible"
+[[rule]]
+match = "hourly|pay rate|rate expectation"
+answer = "compensation.expected_hourly"
+[[rule]]
+match = "salary|compensation|pay expectation|desired pay|expected pay"
+answer = "compensation.expected_salary"
+
+[[rule]]
+match = "how did you (first )?(hear|find|learn)|^source$|^(application|referral) source"
+answer = "misc.how_did_you_hear"
+[[rule]]
+match = "^(?!.*(linkedin|github|portfolio)).*(do you have|have you (ever )?(had|created|used)) an? [\\w ]{0,25}account"
+answer = "misc.has_company_account"
+[[rule]]
+match = "(which|what|preferred) (office|location)s?.{0,30}(interested|prefer|like|want)|office location (preference|are you)|preferred (office|work) location"
+special = "preferred_office"   # the city on this job's tailored resume, else the first one the posting lists
+[[rule]]
+match = "relative|family member|related to (anyone|an employee)"
+answer = "misc.relatives_at_company"
+[[rule]]
+match = "non-?compete|non-?solicit|restrictive covenant"
+answer = "misc.non_compete"
+[[rule]]
+match = "background check"
+answer = "misc.background_check_consent"
+[[rule]]
+match = "drug (test|screen)"
+answer = "misc.drug_test_consent"
+[[rule]]
+match = "text message|sms"
+answer = "misc.sms_consent"
+[[rule]]
+match = "languages? (do you )?speak|language proficiency"
+answer = "misc.languages"
+
+# Yes/No "I acknowledge / I agree / I consent / I certify" questions (checkboxes are handled by apply.py)
+[[rule]]
+match = "\\b(certif(y|ies)|acknowledg|attest|consent|agree)"
+text = "Yes"
+
+# Filled per job from the skill's output (notes.md / manifest.json):
+[[rule]]
+match = "why (do you want|are you interested|this (company|role))|interest(ed)? in (this|our|working)|what excites you"
+special = "why_company"
+[[rule]]
+match = "cover letter"
+special = "cover_letter_text"

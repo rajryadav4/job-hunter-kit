@@ -1,0 +1,185 @@
+%-------------------------
+% Resume in LaTeX — Amazon format (Amazon University recruiters' "Roadmap to Your Resume", Oct 2026)
+% Built on Jake's Resume (Jake Gutierrez, MIT License): same macros and fonts, a different layout:
+% ONE page, single column, black and white, Education first, NO summary, Skills right below Education,
+% every bullet in XYZ form, dated projects, Leadership & Involvement, Certifications as their own section.
+% Compiles on Overleaf with pdfLaTeX (default compiler).
+%------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{needspace}
+\input{glyphtounicode}
+
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+% Ensure that generated pdf is machine readable/ATS parsable
+\pdfgentounicode=1
+
+%-------------------------
+% Custom commands
+% \resumeSection keeps a heading together with at least ~5 lines of its content.
+\newcommand{\resumeSection}[1]{\needspace{5\baselineskip}\section{#1}}
+
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+% Needspace keeps an entry's heading with its first bullets.
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\needspace{4\baselineskip}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \textit{\small#1} & \textit{\small #2} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \needspace{3\baselineskip}\item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+%-------------------------------------------
+%%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{document}
+
+%----------HEADING (fixed)----------
+% Header city: the applicant's city, or the one the bank's applicant rules pick for the job location.
+% Short, clean link text (github.com/name), as the guide asks.
+\begin{center}
+    \textbf{\Huge \scshape %%FULL NAME%%} \\ \vspace{1pt}
+    \small %%CITY, ST%% $|$ %%PHONE%% $|$ \href{mailto:%%EMAIL%%}{\underline{%%EMAIL%%}} $|$
+    \href{https://%%LINKEDIN, e.g. linkedin.com/in/name%%}{\underline{%%LINKEDIN%%}} $|$
+    \href{https://%%GITHUB, e.g. github.com/name%%}{\underline{%%GITHUB%%}}
+\end{center}
+\vspace{-6pt}
+
+% NO SUMMARY in this format: the guide says to leave off an objective/summary statement.
+
+%-----------EDUCATION (first: the graduation date decides which roles the applicant can be considered for)-----------
+\resumeSection{Education}
+  \resumeSubHeadingListStart
+    % FIXED: filled once at setup from the bank's Education section (most recent degree first). Month + year dates.
+    \resumeSubheading
+      {%%SCHOOL%%}{%%SCHOOL CITY, ST%%}
+      {%%DEGREE AND MAJOR%%, GPA: %%GPA%%}{%%Expected Mon YYYY%%}
+      \resumeItemListStart
+        \resumeItem{\textbf{Relevant Coursework:} %%COURSES, most JD-relevant first%%}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+
+%-----------TECHNICAL SKILLS (grouped by kind of work; the JD's tools first; no soft skills, nothing vague)-----------
+\resumeSection{Technical Skills}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Languages}{: %%...%%} \\
+     \textbf{%%Group named for the JD, e.g. Cloud \& Infrastructure%%}{: %%...%%} \\
+     \textbf{%%Backend \& Systems / Machine Learning / Data \& Storage%%}{: %%...%%} \\
+     \textbf{Developer Tools}{: %%...%%}
+    }}
+ \end{itemize}
+ \vspace{-6pt}
+
+
+%-----------EXPERIENCE (2-5 XYZ bullets per role, most impressive first)-----------
+% XYZ: "Accomplished [X] as measured by [Y], by doing [Z]": result + the bank's real number + what they did, with the JD's tools in Z.
+\resumeSection{Experience}
+  \resumeSubHeadingListStart
+    % One \resumeSubheading per job in the bank, most recent first (the bank's applicant rules say which are always kept).
+    \resumeSubheading
+      {%%EMPLOYER%%}{%%CITY, ST%%}
+      {%%TITLE%%}{%%Mon YYYY -- Mon YYYY%%}
+      \resumeItemListStart
+        \resumeItem{%%BULLET%%}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+
+%-----------PROJECTS (2-3, dated, linked; real problems, end to end, hackathon wins first)-----------
+\resumeSection{Projects}
+    \resumeSubHeadingListStart
+      \resumeProjectHeading
+          {\textbf{%%PROJECT NAME%%} $|$ \emph{%%Stack, JD keywords first%%} $|$ \href{%%repo or demo URL from the bank%%}{\underline{%%short link%%}}}{%%Mon YYYY -- Mon YYYY, from the bank; empty if the bank has none%%}
+          \resumeItemListStart
+            \resumeItem{%%PROJECT XYZ BULLET%%}
+          \resumeItemListEnd
+    \resumeSubHeadingListEnd
+
+
+%-----------LEADERSHIP & INVOLVEMENT (what they drove and its result, not the title)-----------
+\resumeSection{Leadership \& Involvement}
+  \resumeSubHeadingListStart
+    % From the bank's leadership / activities section; delete this section if there is none.
+    \resumeSubheading
+      {%%ORGANIZATION%%}{%%CITY, ST%%}
+      {%%ROLE%%}{%%Mon YYYY -- Mon YYYY%%}
+      \resumeItemListStart
+        \resumeItem{%%WHAT THEY DROVE AND ITS RESULT%%}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+
+%-----------CERTIFICATIONS (their own section, as the guide suggests)-----------
+\resumeSection{Certifications}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     %%CERTIFICATIONS from the bank, e.g. \textbf{AWS Certified Cloud Practitioner}, Mon YYYY; delete this section if there are none%%
+    }}
+ \end{itemize}
+\end{document}

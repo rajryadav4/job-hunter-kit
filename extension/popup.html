@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { --ink: #1d1d1f; --mute: #6e6e73; --line: #d2d2d7; --bg: #fff; --ok: #1f9d55; --warn: #b45309; --bad: #b91c1c; --accent: #1d4ed8; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f2f2f7; --mute: #a1a1a6; --line: #48484a; --bg: #1c1c1e; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --accent: #60a5fa; } }
+  body { font: 14px/1.45 -apple-system, system-ui, sans-serif; width: 340px; margin: 0; padding: 14px 16px; color: var(--ink); background: var(--bg); }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 6px 0; } .mute { color: var(--mute); } .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  button { font: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 6px 6px 0 0; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; } button:disabled { opacity: .5; cursor: default; }
+  ul { margin: 6px 0; padding-left: 18px; } li { margin: 2px 0; }
+  select { width: 100%; font: inherit; padding: 6px; margin-top: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .key { display: flex; gap: 10px; font-size: 12px; color: var(--mute); margin-top: 10px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+</style>
+<h1 id="title">Job Hunter</h1>
+<div id="body"><p class="mute">Opening…</p></div>
+<div class="key"><span><i class="dot" style="background:#1f9d55"></i>filled</span><span><i class="dot" style="background:#7c3aed"></i>Claude wrote, check it</span><span><i class="dot" style="background:#d97706"></i>left for you</span></div>
+<p style="margin-top:10px"><a href="#" id="settings" class="mute">Settings</a></p>
+<script src="popup.js"></script>

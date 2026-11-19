@@ -650,10 +650,12 @@ class H(BaseHTTPRequestHandler):
         jar = SimpleCookie(self.headers.get("Cookie") or "")
         if key and "jh_key" in jar and hmac.compare_digest(jar["jh_key"].value, key):
             return True
-        self.send(401, "<!doctype html><meta name=viewport content='width=device-width'><title>Job Hunter</title>"
-                  "<body style='font:17px -apple-system,sans-serif;padding:24px;max-width:480px'><h2>Job Hunter</h2>"
-                  "<p>Open the phone link from the dashboard on your Mac (Phone panel → Copy, then open it on this phone). "
-                  "It contains a secret key; after that this phone is remembered.</p>", "text/html")
+        import glass
+        self.send(401, glass.page("Job Hunter", "<main style='max-width:480px;margin:0 auto;padding:28px 16px'><div class='top'>"
+                                  f"<h1 style='font-size:28px;margin:0'>Job Hunter</h1>{glass.TOGGLE}</div><section class='card' style='margin-top:18px'>"
+                                  "<p style='margin:0'>Open the phone link from the dashboard on your Mac (Settings → Phone and notifications "
+                                  "→ Copy, then open it on this phone). It contains a secret key; after that this phone is remembered.</p>"
+                                  "</section></main>"), "text/html")
         return False
 
     def do_GET(self):

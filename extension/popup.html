@@ -1,17 +1,30 @@
 <!doctype html>
 <meta charset="utf-8">
 <style>
-  :root { --ink: #1d1d1f; --mute: #6e6e73; --line: #d2d2d7; --bg: #fff; --ok: #1f9d55; --warn: #b45309; --bad: #b91c1c; --accent: #1d4ed8; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #f2f2f7; --mute: #a1a1a6; --line: #48484a; --bg: #1c1c1e; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --accent: #60a5fa; } }
-  body { font: 14px/1.45 -apple-system, system-ui, sans-serif; width: 340px; margin: 0; padding: 14px 16px; color: var(--ink); background: var(--bg); }
-  h1 { font-size: 15px; margin: 0 0 8px; }
+  :root { --ink: #1d1d1f; --mute: rgba(60,60,67,.66); --line: rgba(60,60,67,.16); --bg: #f5f5f9; --card: rgba(255,255,255,.75);
+    --ok: #248a3d; --warn: #c45d00; --bad: #d70015; --accent: #5856d6; --accent-2: #30b0c7; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f5f5f7; --mute: rgba(235,235,245,.62); --line: rgba(255,255,255,.1); --bg: #16161c;
+    --card: rgba(255,255,255,.06); --ok: #30d158; --warn: #ff9f0a; --bad: #ff453a; --accent: #7d7aff; --accent-2: #5ac8f5; color-scheme: dark; } }
+  body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; width: 340px; margin: 0; padding: 14px 16px;
+    color: var(--ink); -webkit-font-smoothing: antialiased;
+    background: radial-gradient(240px 140px at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+      radial-gradient(220px 140px at 100% 10%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 70%), var(--bg); }
+  h1 { font: 600 16px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.01em; margin: 0 0 8px;
+    display: flex; align-items: center; gap: 8px; }
+  h1::before { content: ""; width: 18px; height: 18px; border-radius: 6px; flex: none; background: linear-gradient(140deg, var(--accent), var(--accent-2)); }
   p { margin: 6px 0; } .mute { color: var(--mute); } .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
-  button { font: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 6px 6px 0 0; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; } button:disabled { opacity: .5; cursor: default; }
+  #body { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
+  a { color: var(--accent); }
+  button { font: inherit; font-weight: 500; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    cursor: pointer; margin: 6px 6px 0 0; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent)); border-color: transparent; color: #fff;
+    font-weight: 600; box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 30%, transparent); }
+  button:disabled { opacity: .45; cursor: default; }
   ul { margin: 6px 0; padding-left: 18px; } li { margin: 2px 0; }
-  select { width: 100%; font: inherit; padding: 6px; margin-top: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  select { width: 100%; font: inherit; padding: 7px 10px; margin-top: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
   .key { display: flex; gap: 10px; font-size: 12px; color: var(--mute); margin-top: 10px; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 </style>
 <h1 id="title">Job Hunter</h1>
 <div id="body"><p class="mute">Opening…</p></div>

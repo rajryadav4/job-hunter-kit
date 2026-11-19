@@ -8,210 +8,323 @@
 <link rel="apple-touch-icon" href="/icon.png?s=180">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Job Hunter">
-<meta name="theme-color" content="#2d5be3">
+<meta name="theme-color" content="#5856d6">
+<script>try{const t=localStorage.getItem("jh-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
+/* Job Hunter: Apple "Liquid Glass" look. Frosted, translucent layers over a soft colour field; content first;
+   capsule controls; Apple system colours; full light and dark; solid fallbacks for Reduce Transparency. */
 :root{
-  --bg:#eef1f4; --surface:#ffffff; --ink:#18212f; --mut:#626b79; --line:#d9dee5;
-  --act:#2d5be3; --act-ink:#ffffff; --ok:#16794c; --ok-bg:#e3f3ea; --warn:#9a5a06; --warn-bg:#fbefd9;
-  --bad:#a32d2d; --bad-bg:#fbe7e7; --idle:#8a929e; --log-bg:#18212f; --log-ink:#d5dbe3;
+  --accent:#5856d6; --accent-2:#30b0c7; --act:var(--accent); --act-ink:#ffffff;
+  --ink:#1d1d1f; --mut:rgba(60,60,67,.66); --faint:rgba(60,60,67,.38);
+  --line:rgba(60,60,67,.14); --hair:rgba(255,255,255,.72);
+  --glass:rgba(255,255,255,.58); --glass-2:rgba(255,255,255,.42); --glass-strong:rgba(255,255,255,.82);
+  --surface:rgba(255,255,255,.55); --solid:#f8f8fb; --bg:rgba(118,118,128,.10);
+  --ok:#248a3d; --ok-bg:rgba(52,199,89,.16); --warn:#c45d00; --warn-bg:rgba(255,149,0,.16);
+  --bad:#d70015; --bad-bg:rgba(255,59,48,.13); --idle:#8e8e93; --log-bg:rgba(28,28,30,.86); --log-ink:#e5e5ea;
+  --shadow:0 1px 1px rgba(0,0,0,.03), 0 8px 30px rgba(31,38,80,.08);
+  --blur:saturate(180%) blur(28px);
+  --field-a:#e9ecff; --field-b:#dff6f7; --field-c:#fdeef4; --field-d:#f3f4f8;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark){:root{
-  --bg:#12161c; --surface:#1a2029; --ink:#e7eaee; --mut:#9aa3b0; --line:#2c3440;
-  --act:#7fa0ff; --act-ink:#0e1420; --ok:#4cc38a; --ok-bg:#16301f; --warn:#f0b44c; --warn-bg:#33270f;
-  --bad:#f09595; --bad-bg:#3a1a1a; --idle:#6c7480; --log-bg:#0c0f13; --log-ink:#c9d1db; color-scheme: dark;
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){
+  --accent:#7d7aff; --accent-2:#5ac8f5; --act-ink:#ffffff;
+  --ink:#f5f5f7; --mut:rgba(235,235,245,.62); --faint:rgba(235,235,245,.32);
+  --line:rgba(255,255,255,.09); --hair:rgba(255,255,255,.12);
+  --glass:rgba(38,38,46,.55); --glass-2:rgba(44,44,54,.42); --glass-strong:rgba(48,48,58,.85);
+  --surface:rgba(58,58,70,.45); --solid:#1c1c22; --bg:rgba(118,118,128,.22);
+  --ok:#30d158; --ok-bg:rgba(48,209,88,.16); --warn:#ff9f0a; --warn-bg:rgba(255,159,10,.16);
+  --bad:#ff453a; --bad-bg:rgba(255,69,58,.16); --idle:#8e8e93; --log-bg:rgba(0,0,0,.55); --log-ink:#e5e5ea;
+  --shadow:0 1px 1px rgba(0,0,0,.2), 0 10px 36px rgba(0,0,0,.35);
+  --field-a:#1b1840; --field-b:#0c2a33; --field-c:#2a1430; --field-d:#0d0e14;
+  color-scheme: dark;
 }}
+:root[data-theme=dark]{
+  --accent:#7d7aff; --accent-2:#5ac8f5; --act-ink:#ffffff;
+  --ink:#f5f5f7; --mut:rgba(235,235,245,.62); --faint:rgba(235,235,245,.32);
+  --line:rgba(255,255,255,.09); --hair:rgba(255,255,255,.12);
+  --glass:rgba(38,38,46,.55); --glass-2:rgba(44,44,54,.42); --glass-strong:rgba(48,48,58,.85);
+  --surface:rgba(58,58,70,.45); --solid:#1c1c22; --bg:rgba(118,118,128,.22);
+  --ok:#30d158; --ok-bg:rgba(48,209,88,.16); --warn:#ff9f0a; --warn-bg:rgba(255,159,10,.16);
+  --bad:#ff453a; --bad-bg:rgba(255,69,58,.16); --idle:#8e8e93; --log-bg:rgba(0,0,0,.55); --log-ink:#e5e5ea;
+  --shadow:0 1px 1px rgba(0,0,0,.2), 0 10px 36px rgba(0,0,0,.35);
+  --field-a:#1b1840; --field-b:#0c2a33; --field-c:#2a1430; --field-d:#0d0e14;
+  color-scheme: dark;
+}
+@media (prefers-reduced-transparency: reduce){:root{--glass:var(--solid);--glass-2:var(--solid);--glass-strong:var(--solid);--surface:var(--solid);--blur:none}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Avenir Next","Avenir",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-a{color:var(--act)}
+html{background:var(--field-d)}
+body{margin:0;color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  background:
+    radial-gradient(60vw 50vh at 8% -5%, var(--field-a), transparent 70%),
+    radial-gradient(50vw 45vh at 100% 8%, var(--field-b), transparent 70%),
+    radial-gradient(55vw 55vh at 70% 105%, var(--field-c), transparent 70%),
+    var(--field-d);
+  background-attachment:fixed}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
 button{font:inherit;cursor:pointer}
-:focus-visible{outline:2px solid var(--act);outline-offset:2px}
-.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 64px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
-h1{font-size:26px;font-weight:600;letter-spacing:-.01em;margin:0}
-.sched{font-size:14px;color:var(--mut)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 22px 72px}
+
+/* ---- glass material */
+.panel,.track,.tabs,.replay .box,.toast{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  border:1px solid var(--hair);box-shadow:var(--shadow), inset 0 1px 0 var(--hair)}
+
+/* ---- header and tabs */
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:4px 4px 0}
+h1{font:700 28px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.022em;margin:0;
+  display:flex;align-items:center;gap:10px}
+h1::before{content:"";width:30px;height:30px;border-radius:9px;flex:none;
+  background:linear-gradient(140deg,var(--accent),var(--accent-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent)}
+.sched{font-size:13.5px;color:var(--mut)}
 .sched b{color:var(--ink);font-weight:600}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--idle);margin-right:6px;vertical-align:middle}
-.dot.on{background:var(--ok)}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px var(--ok-bg)}
+.tabs{position:sticky;top:12px;z-index:20;display:flex;gap:2px;width:max-content;max-width:100%;overflow-x:auto;
+  margin:18px auto 18px;padding:4px;border-radius:999px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:0;background:transparent;color:var(--mut);padding:8px 18px;border-radius:999px;font-size:14.5px;font-weight:500;white-space:nowrap;
+  transition:background .2s,color .2s}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--glass-strong);color:var(--ink);font-weight:600;
+  box-shadow:0 1px 3px rgba(0,0,0,.08), inset 0 1px 0 var(--hair)}
+.tabs .s{display:none}
+.tabs .count{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:999px;font-size:11.5px;line-height:18px;
+  background:var(--accent);color:#fff;font-weight:600}
+.pane{display:grid;gap:18px}
+.pane[hidden]{display:none!important}
 
-/* the pipeline track: the one bold element */
-.track{margin:26px 0 8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+/* ---- panels */
+.panel{border-radius:24px;padding:20px 22px}
+.panel h2{font:600 19px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.012em;margin:0 0 12px}
+.alerts{display:grid;gap:14px;margin-top:16px}
+.alerts:not(:has(> :not([hidden]))){display:none}
+#needsPanel:not(.all) #needsList > li:nth-child(n+4){display:none}
+#needsMore{margin:4px 0 8px}
+#followups:not(.all) .apps > li:nth-child(n+4){display:none}
+.track:not(.steps-open) .stage > .btn{display:none}
+.track:not(.steps-open) .stage p{min-height:0;margin-bottom:0}
+@media (max-width:900px){.stages{grid-template-columns:repeat(4,minmax(0,1fr))!important;column-gap:8px}.stage{padding:0}
+  .stage h3{font-size:13.5px}.stage p{font-size:12px}.node{width:36px;height:36px;font-size:14px}}
+@media (max-width:520px){.stage p{display:none}}
+#resultPanel:not(.all) #resPicked > li:nth-child(n+6){display:none}
+#needsList .why{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+#needsList .why.full{display:block}
+#needsList .stuck a{flex-basis:min(120px,36%)}
+.codes{border-color:color-mix(in srgb,var(--warn) 45%,var(--hair));background:color-mix(in srgb,var(--warn-bg) 60%,var(--glass))}
+.codes .ask{background:var(--glass-strong);border:1px solid var(--hair);border-radius:18px;padding:16px;margin:4px 0 14px}
+.codes .ask p{margin:0 0 10px}
+.codes form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.codes input{font:600 22px/1.2 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.18em;padding:10px 14px;width:13ch;max-width:100%;
+  border:1px solid var(--line);border-radius:14px;background:var(--glass-strong);color:var(--ink)}
+.codes .note{color:var(--bad);font-size:14px;margin-top:8px}
+.codes .apps li{border-color:color-mix(in srgb,var(--warn) 22%,var(--line))}
+.handoff{border-color:color-mix(in srgb,var(--accent) 50%,var(--hair));background:color-mix(in srgb,var(--accent) 10%,var(--glass))}
+.handoff p{margin:0 0 12px}
+.when{font-size:13px;color:var(--mut);font-weight:400;margin-left:6px}
+
+/* ---- buttons and controls */
+.btn{border:1px solid var(--line);background:var(--glass-2);color:var(--ink);border-radius:999px;padding:7px 15px;font-size:14px;font-weight:500;
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 var(--hair);transition:background .15s,transform .1s;
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn:hover{background:var(--glass-strong);text-decoration:none}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.primary{border-color:transparent;color:var(--act-ink);font-weight:600;padding:9px 19px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 88%,#fff),var(--accent));
+  box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 32%,transparent), inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.quiet{border-color:transparent;background:transparent;box-shadow:none;color:var(--accent);padding:5px 8px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.btn.quiet:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+select,input[type=number],input[type=date],input[type=search],input[type=password],input:not([type]),input[type=text],textarea,.txt,.tsearch{
+  font:inherit;font-size:14px;padding:7px 11px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+input[type=number]{width:76px}
+textarea{border-radius:14px}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--bg)}
+.seg button{border:0;background:transparent;color:var(--mut);padding:5px 13px;font-size:13px;border-radius:999px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--glass-strong);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1), inset 0 1px 0 var(--hair)}
+.chip{border:1px solid var(--line);background:var(--glass-2);color:var(--ink);border-radius:999px;padding:5px 13px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--accent);border-color:transparent;color:#fff}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap;align-self:start}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.idle{background:var(--bg);color:var(--mut)}
+.help{font-size:13px;color:var(--mut);margin:10px 0 0}
+code{font:12.5px ui-monospace,"SF Mono",Menlo,monospace;background:var(--bg);padding:1px 6px;border-radius:6px}
+details > summary{cursor:pointer}
+details.raw summary{font-size:14px;color:var(--mut);margin-top:12px}
+details.raw summary:hover{color:var(--ink)}
+
+/* ---- the run (pipeline) */
+.track{border-radius:24px;padding:20px 22px}
 .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative}
 .stage{position:relative;padding:0 14px 0 0}
-.stage:not(:last-child)::after{content:"";position:absolute;top:22px;left:46px;right:0;height:2px;background:var(--line)}
+.stage:not(:last-child)::after{content:"";position:absolute;top:21px;left:50px;right:6px;height:2px;border-radius:2px;background:var(--line)}
 .stage.done:not(:last-child)::after{background:var(--ok)}
-.node{position:relative;z-index:1;width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--surface);
-  display:grid;place-items:center;font-weight:600;font-size:17px;color:var(--mut)}
-.stage.done .node{border-color:var(--ok);color:var(--ok)}
-.stage.error .node{border-color:var(--bad);color:var(--bad)}
-.stage.running .node{border-color:var(--act);color:var(--act)}
-@media (prefers-reduced-motion:no-preference){.stage.running .node{animation:pulse 1.4s ease-in-out infinite}}
-@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--act) 18%,transparent)}}
-.stage h3{margin:12px 0 2px;font-size:16px;font-weight:600}
-.stage p{margin:0 0 10px;font-size:13px;color:var(--mut);min-height:40px}
-.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px;font-size:14px}
-.btn:hover{border-color:var(--act)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.primary{background:var(--act);border-color:var(--act);color:var(--act-ink);font-weight:600;padding:10px 18px}
-.btn.quiet{border-color:transparent;background:transparent;color:var(--act);padding:4px 6px}
-.runbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
-.runbar .note{color:var(--mut);font-size:14px}
-.log{display:none;margin-top:14px;background:var(--log-bg);color:var(--log-ink);border-radius:10px;padding:14px 16px;
-  font:12.5px/1.5 ui-monospace,Menlo,monospace;max-height:300px;overflow:auto;white-space:pre-wrap}
+.node{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;background:var(--glass-strong);border:1px solid var(--hair);
+  box-shadow:inset 0 1px 0 var(--hair),0 2px 8px rgba(0,0,0,.06);display:grid;place-items:center;font-weight:600;font-size:16px;color:var(--mut)}
+.stage.done .node{background:var(--ok);color:#fff;border-color:transparent}
+.stage.error .node{background:var(--bad);color:#fff;border-color:transparent}
+.stage.running .node{background:var(--accent);color:#fff;border-color:transparent}
+@media (prefers-reduced-motion:no-preference){.stage.running .node{animation:pulse 1.6s ease-in-out infinite}}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 18%,transparent)}}
+.stage h3{margin:10px 0 2px;font-size:15px;font-weight:600}
+.stage p{margin:0 0 10px;font-size:13px;color:var(--mut);min-height:38px}
+.stage .btn{padding:5px 12px;font-size:13px}
+.runbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.runbar .note{color:var(--mut);font-size:13.5px}
+.log{display:none;margin-top:12px;background:var(--log-bg);color:var(--log-ink);border-radius:16px;padding:14px 16px;
+  font:12.5px/1.5 ui-monospace,"SF Mono",Menlo,monospace;max-height:300px;overflow:auto;white-space:pre-wrap}
 .log.show{display:block}
-
-.now{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
-.now .state{font-size:13px;font-weight:600;border-radius:999px;padding:3px 11px;background:var(--bg);color:var(--mut)}
-.now .state.live{background:color-mix(in srgb,var(--act) 16%,transparent);color:var(--act)}
+.now{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.now .state{font-size:12.5px;font-weight:600;border-radius:999px;padding:4px 12px;background:var(--bg);color:var(--mut)}
+.now .state.live{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
 .now .what{font-size:16px}
 .now .what b{font-weight:600}
 .now .sub{grid-column:2;font-size:13px;color:var(--mut)}
 .bar{grid-column:2;height:6px;border-radius:3px;background:var(--bg);overflow:hidden;margin-top:4px}
-.bar span{display:block;height:100%;background:var(--act);transition:width .4s}
-.funnel{display:flex;flex-wrap:wrap;gap:8px 0;margin:16px 0 2px;font-size:14px;color:var(--mut)}
-.funnel div{padding-right:18px;margin-right:18px;border-right:1px solid var(--line)}
-.funnel div:last-child{border-right:0}
-.funnel b{display:block;font-size:22px;font-weight:600;color:var(--ink);line-height:1.2}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+.funnel{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 2px;font-size:13px;color:var(--mut)}
+.funnel div{padding:10px 14px;border-radius:16px;background:var(--glass-2);border:1px solid var(--hair);min-width:96px}
+.funnel b{display:block;font-size:22px;font-weight:600;color:var(--ink);line-height:1.2;font-variant-numeric:tabular-nums}
 .funnel .ok b{color:var(--ok)} .funnel .warn b{color:var(--warn)} .funnel .bad b{color:var(--bad)}
-.feed{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto;font-size:14px}
-.feed li{display:grid;grid-template-columns:62px 64px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
-.feed li:first-child{border-top:0}
-.feed li.empty{display:block}
-.feed time{color:var(--mut);font-variant-numeric:tabular-nums}
-.feed .tag{font-size:12px;color:var(--mut)}
-.feed .ok{color:var(--ok)} .feed .warn{color:var(--warn)} .feed .error{color:var(--bad)}
-details.skip{border-top:1px solid var(--line);padding:8px 0}
-details.skip:first-of-type{border-top:0}
-details.skip summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px;font-size:14px}
-details.skip summary b{font-weight:600}
-details.skip ul{margin:8px 0 4px;padding-left:18px;font-size:13px;color:var(--mut)}
-details.skip li{margin:3px 0}
-details.raw summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:12px}
-.tracker{margin:0 0 22px}
-.tracker .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.tracker .head h2{margin:0}
-.tstats{display:flex;flex-wrap:wrap;gap:6px 0;margin:4px 0 14px;font-size:14px;color:var(--mut)}
-.tstats div{padding-right:16px;margin-right:16px;border-right:1px solid var(--line)}
-.tstats div:last-child{border-right:0}
-.tstats b{display:block;font-size:22px;font-weight:600;color:var(--ink);line-height:1.2}
-.tstats .ok b{color:var(--ok)}
-.tsearch{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);width:240px;max-width:100%}
-.twrap{overflow-x:auto;max-height:520px;overflow-y:auto;border-top:1px solid var(--line)}
-table.t{width:100%;border-collapse:collapse;font-size:13.5px}
-table.t th{position:sticky;top:0;background:var(--surface);text-align:left;font-weight:600;color:var(--mut);padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
-table.t th[aria-sort]::after{content:" ↓";color:var(--act)}
-table.t th[aria-sort=ascending]::after{content:" ↑"}
-table.t td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-table.t td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
-table.t .role{font-weight:600}
-table.t td:nth-child(2){min-width:220px}
-table.t .sub{color:var(--mut);font-size:12.5px}
-.age.fresh{color:var(--ok)} .age.mid{color:var(--warn)}
-.browser{margin-top:16px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
-.browser .chrome{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
-.browser .lights{display:flex;gap:6px}.browser .lights i{width:10px;height:10px;border-radius:50%;background:var(--line)}
-.browser .addr{flex:1;min-width:0;font-size:13px;color:var(--mut);background:var(--bg);border-radius:6px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.summary{margin:2px 6px;font-size:17px;color:var(--ink)}
+.summary:empty{display:none}
+.summary b{font-weight:600}
+.summary .ok{color:var(--ok)} .summary .warn{color:var(--warn)}
+
+/* ---- live browser and replay */
+.browser{margin-top:16px;border:1px solid var(--hair);border-radius:18px;overflow:hidden;background:var(--glass-2)}
+.browser .chrome{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--glass-strong);border-bottom:1px solid var(--line)}
+.browser .lights{display:flex;gap:6px}.browser .lights i{width:11px;height:11px;border-radius:50%;background:#ff5f57}
+.browser .lights i:nth-child(2){background:#febc2e}.browser .lights i:nth-child(3){background:#28c840}
+.browser .addr{flex:1;min-width:0;font-size:12.5px;color:var(--mut);background:var(--bg);border-radius:999px;padding:4px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .browser .live{font-size:12px;font-weight:600;color:var(--bad)}
 .browser .live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-right:5px;vertical-align:middle}
 @media (prefers-reduced-motion:no-preference){.browser .live::before{animation:blink 1.2s infinite}}
 @keyframes blink{50%{opacity:.25}}
 .browser .view{position:relative;max-height:480px;overflow:auto;background:#fff}
 .browser img{display:block;width:100%;height:auto}
-.browser .caption{padding:9px 12px;font-size:14px;background:var(--surface);border-top:1px solid var(--line)}
+.browser .caption{padding:9px 14px;font-size:14px;background:var(--glass-strong);border-top:1px solid var(--line)}
 .browser .caption b{font-weight:600}
-.browser .empty{padding:40px 16px;text-align:center;color:var(--mut);background:var(--bg)}
-.replay{position:fixed;inset:0;background:rgba(10,14,20,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.browser .empty{padding:40px 16px;text-align:center;color:var(--mut)}
+.replay{position:fixed;inset:0;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
 .replay.show{display:flex}
-.replay .box{background:var(--surface);border-radius:14px;max-width:1100px;width:100%;max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
-.replay .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.replay .box{border-radius:26px;max-width:1100px;width:100%;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;background:var(--glass-strong)}
+.replay .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
 .replay .top b{font-weight:600}
-.replay .stage{overflow:auto;background:var(--bg);flex:1}
+.replay .stage{overflow:auto;background:var(--bg);flex:1;padding:0}
 .replay .stage img{display:block;width:100%}
-.replay .bottom{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
+.replay .bottom{display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid var(--line);font-size:14px}
 .replay .bottom .cap{flex:1}
-.replay .thumbs{display:flex;gap:6px;padding:8px 16px 12px;overflow-x:auto}
-.replay .thumbs img{height:54px;border-radius:5px;border:2px solid transparent;cursor:pointer;opacity:.7}
-.replay .thumbs img[aria-current=true]{border-color:var(--act);opacity:1}
-.summary{margin:26px 2px 18px;font-size:19px}
-.summary b{font-weight:600}
-.summary .ok{color:var(--ok)} .summary .warn{color:var(--warn)}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
-@media (max-width:900px){.cols{grid-template-columns:1fr}.stages{grid-template-columns:1fr 1fr;row-gap:18px}.stage::after{display:none}}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
-.panel h2{font-size:17px;font-weight:600;margin:0 0 12px}
-.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
-.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13px}
-.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.replay .thumbs{display:flex;gap:6px;padding:8px 18px 14px;overflow-x:auto}
+.replay .thumbs img{height:54px;border-radius:8px;border:2px solid transparent;cursor:pointer;opacity:.7}
+.replay .thumbs img[aria-current=true]{border-color:var(--accent);opacity:1}
+
+/* ---- lists, feed, tables */
+.feed{list-style:none;margin:0;padding:0;max-height:520px;overflow:auto;font-size:14px}
+.feed li{display:grid;grid-template-columns:62px 64px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.feed li:first-child{border-top:0}
+.feed li.empty{display:block}
+.feed time{color:var(--mut);font-variant-numeric:tabular-nums}
+.feed .tag{font-size:12px;color:var(--mut)}
+.feed .ok{color:var(--ok)} .feed .warn{color:var(--warn)} .feed .error{color:var(--bad)}
+details.skip{border-top:1px solid var(--line);padding:9px 0}
+details.skip:first-of-type{border-top:0}
+details.skip summary{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+details.skip summary b{font-weight:600}
+details.skip ul{margin:8px 0 4px;padding-left:18px;font-size:13px;color:var(--mut)}
+details.skip li{margin:3px 0}
+.tracker .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.tracker .head h2{margin:0}
+.tstats{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px;font-size:13px;color:var(--mut)}
+.tstats div{padding:10px 14px;border-radius:16px;background:var(--glass-2);border:1px solid var(--hair);min-width:96px}
+.tstats b{display:block;font-size:22px;font-weight:600;color:var(--ink);line-height:1.2;font-variant-numeric:tabular-nums}
+.tstats .ok b{color:var(--ok)}
+.tsearch{width:240px;max-width:100%;border-radius:999px;padding-left:14px}
+.twrap{overflow-x:auto;max-height:560px;overflow-y:auto;border-radius:16px;border:1px solid var(--line);background:var(--glass-2)}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{position:sticky;top:0;background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  text-align:left;font-weight:600;font-size:12.5px;color:var(--mut);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+table.t th[aria-sort]::after{content:" ↓";color:var(--accent)}
+table.t th[aria-sort=ascending]::after{content:" ↑"}
+table.t td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tr:last-child td{border-bottom:0}
+table.t tbody tr:hover td{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+table.t td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+table.t .role{font-weight:600}
+table.t td:nth-child(2){min-width:220px}
+table.t .sub{color:var(--mut);font-size:12.5px}
+.age.fresh{color:var(--ok)} .age.mid{color:var(--warn)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .apps{list-style:none;margin:0;padding:0}
 .apps li{padding:14px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:4px 12px}
 .apps li:first-child{border-top:0}
 .role{font-weight:600}
-.role a{color:inherit;text-decoration:none}.role a:hover{text-decoration:underline}
+.role a{color:inherit}.role a:hover{text-decoration:underline}
 .meta{font-size:13px;color:var(--mut)}
 .files{grid-column:1/-1;display:flex;gap:4px 14px;flex-wrap:wrap;font-size:13px}
 .why{grid-column:1/-1;font-size:13px;color:var(--mut)}
 .stuck{grid-column:1/-1;display:flex;gap:12px;align-items:flex-start;margin-top:6px}
 .stuck a{flex:0 0 min(160px,42%)}
-.stuck img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}
+.stuck img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;cursor:zoom-in}
 .stuck span{font-size:13px;color:var(--mut)}
-.pill{font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap;align-self:start}
-.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
-.pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.idle{background:var(--bg);color:var(--mut)}
 .empty{color:var(--mut);padding:18px 0}
-.side{display:grid;gap:22px}
-.field{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+
+/* ---- settings */
+.settings{columns:2 360px;column-gap:18px}
+.settings > .panel{break-inside:avoid;margin:0 0 18px;display:inline-block;width:100%}
+.side{display:grid;gap:18px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.field{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .field:first-of-type{border-top:0}
 .field.stack{grid-template-columns:1fr}.field.stack .seg{justify-self:start}
-.field small{display:block;color:var(--mut);font-size:12px}
-select,input[type=number]{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)}
-input[type=number]{width:72px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:transparent;color:var(--ink);padding:5px 10px;font-size:13px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
-.help{font-size:13px;color:var(--mut);margin:10px 0 0}
-code{font:12.5px ui-monospace,Menlo,monospace;background:var(--bg);padding:1px 5px;border-radius:5px}
-.codes{margin:22px 0 0;border-color:var(--warn);background:color-mix(in srgb,var(--warn-bg) 55%,var(--surface))}
-.codes .ask{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:4px 0 14px}
-.codes .ask p{margin:0 0 10px}
-.codes form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.codes input{font:600 22px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.18em;padding:10px 12px;width:13ch;max-width:100%;
-  border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
-.codes .note{color:var(--bad);font-size:14px;margin-top:8px}
-.codes .apps li{border-color:color-mix(in srgb,var(--warn) 25%,var(--line))}
+.field small{display:block;color:var(--mut);font-size:12.5px;line-height:1.45}
 #learned small{display:block;color:var(--mut);font-size:12px;margin-top:3px;overflow-wrap:anywhere}
-.handoff{margin:22px 0 0;border-color:var(--act);background:color-mix(in srgb,var(--act) 8%,var(--surface))}
-.handoff p{margin:0 0 12px}
-.imp textarea{width:100%;min-height:64px;resize:vertical;font:14px/1.5 ui-monospace,Menlo,monospace;padding:9px 11px;
-  border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
-.imp .row{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;margin-top:10px}
+
+/* ---- "what should it apply to?" and results */
+.imp textarea{width:100%;min-height:72px;resize:vertical;font:14px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;padding:12px 14px}
+.imp .row{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .imp .check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
-.imp .check input{margin-top:4px}
-.imp .plan{margin-top:10px;padding:12px 14px;border:1px solid var(--act);border-radius:10px;background:color-mix(in srgb,var(--act) 7%,var(--surface))}
+.imp .check input{margin-top:3px;accent-color:var(--accent)}
+.imp .plan{margin-top:12px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--hair));border-radius:18px;
+  background:color-mix(in srgb,var(--accent) 9%,var(--glass))}
 .imp .plan p{margin:0 0 10px}
-.imp .file{font-size:14px;color:var(--mut)}
+.imp .file{font-size:13.5px;color:var(--mut)}
 .result .head{font-size:17px;margin:0 0 14px}
-.result .when{font-size:13px;color:var(--mut);font-weight:400;margin-left:6px}
 .result .picked{list-style:none;margin:0 0 14px;padding:0}
 .result .picked li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
 .result .picked li:first-child{border-top:0}
 .result details{border-top:1px solid var(--line);padding:10px 0}
-.result details summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px;font-size:14.5px}
+.result details summary{display:flex;justify-content:space-between;gap:12px;font-size:14.5px}
 .result details summary b{font-weight:600}
 .result details p{margin:6px 0;font-size:13.5px;color:var(--mut)}
 .result details ul{margin:6px 0 0;padding-left:18px;font-size:13px;max-height:260px;overflow:auto}
 .result details li{margin:3px 0}
 .result .prob{color:var(--warn);font-size:14px;margin:0 0 10px}
 .linkbox{display:flex;gap:6px;margin-top:6px}
-.linkbox input{flex:1;min-width:0;font:12.5px ui-monospace,Menlo,monospace;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+.linkbox input{flex:1;min-width:0;font:12.5px ui-monospace,"SF Mono",Menlo,monospace}
 .steps{margin:6px 0 8px;padding-left:20px;font-size:14px}.steps li{margin:4px 0}
-.field small{line-height:1.45}
-.txt{flex:1;min-width:150px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)}
-@media (max-width:600px){.wrap{padding:18px 16px 48px}h1{font-size:22px}.track{padding:16px}.stages{grid-template-columns:1fr}
-  .stage p{min-height:0}.funnel b{font-size:19px}.feed li{grid-template-columns:54px 1fr}.feed .tag{display:none}}
-.toast{position:sticky;bottom:16px;margin:16px auto 0;width:max-content;max-width:90%;background:var(--ink);color:var(--surface);
-  padding:9px 16px;border-radius:9px;font-size:14px;opacity:0;transition:opacity .2s}
-.toast.show{opacity:1}
+.txt{flex:1;min-width:150px}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,8px);max-width:90vw;border-radius:999px;padding:10px 18px;
+  font-size:14px;font-weight:500;color:var(--ink);background:var(--glass-strong);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){.cols{grid-template-columns:1fr}.stages{grid-template-columns:1fr 1fr;row-gap:18px}.stage::after{display:none}}
+@media (max-width:600px){.wrap{padding:14px 12px 64px}h1{font-size:24px}.panel,.track{padding:16px;border-radius:20px}.stages{grid-template-columns:1fr}
+  .stage p{min-height:0}.funnel b,.tstats b{font-size:19px}.feed li{grid-template-columns:54px 1fr}.feed .tag{display:none}
+  .tabs .l{display:none}.tabs .s{display:inline}
+  .tabs{top:8px;margin:14px auto 14px}.tabs button{padding:7px 9px;font-size:13px}.tabs .count{margin-left:3px;padding:0 5px}
+  .funnel div,.tstats div{flex:1 1 96px;min-width:0}}
+.replay .stage::after{display:none}
+.theme{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  border:1px solid var(--hair);box-shadow:inset 0 1px 0 var(--hair)}
+.theme button{border:0;background:transparent;color:var(--mut);height:28px;min-width:30px;padding:0 9px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:500;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.theme button:hover{color:var(--ink)}
+.theme button[aria-pressed=true]{background:var(--glass-strong);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1), inset 0 1px 0 var(--hair)}
 </style>
 </head>
 <body>
@@ -221,201 +334,226 @@ code{font:12.5px ui-monospace,Menlo,monospace;background:var(--bg);padding:1px 5
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
       <a class="btn quiet" href="/setup" id="setupLink" title="The setup questionnaire: your details, search and rules">Your details</a>
       <div class="sched" id="sched">Loading…</div>
+      <div class="theme" role="group" aria-label="Appearance">
+      <button type="button" data-theme-set="light" title="Day" aria-label="Day"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg></button>
+      <button type="button" data-theme-set="auto" title="Follow my Mac" aria-label="Auto: follow my Mac">Auto</button>
+      <button type="button" data-theme-set="dark" title="Night" aria-label="Night"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M20.6 14.9A8.6 8.6 0 0 1 9.1 3.4a.6.6 0 0 0-.8-.7A9.6 9.6 0 1 0 21.3 15.7a.6.6 0 0 0-.7-.8z"/></svg></button>
+    </div>
     </div>
   </header>
 
-  <section class="panel codes" id="codes" hidden aria-live="polite">
-    <h2>Waiting for the code from your email</h2>
-    <div class="ask" id="codeAsk" hidden>
-      <p id="codeAskText"></p>
-      <form id="codeForm" autocomplete="off">
-        <input id="codeIn" aria-label="Code from your email" autocomplete="one-time-code" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="16" placeholder="Code (exactly as in the email)">
-        <button class="btn primary" type="submit">Enter code</button>
-        <button class="btn quiet" type="button" id="codeSkip">Skip this one</button>
-      </form>
-      <div class="note" id="codeNote" hidden></div>
-    </div>
-    <ul class="apps" id="codeList"></ul>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
-      <button class="btn primary" id="finishAll">Finish all</button>
-      <span class="help" style="margin:0">Job Hunter opens each one again, fills it and clicks Submit, so the employer emails you a fresh code.
-        You type the code here. It never reads your email.</span>
-    </div>
-  </section>
+  <div class="alerts">  <!-- things that need you show here, on every tab -->
+      <section class="panel codes" id="codes" hidden aria-live="polite">
+        <h2>Waiting for the code from your email</h2>
+        <div class="ask" id="codeAsk" hidden>
+          <p id="codeAskText"></p>
+          <form id="codeForm" autocomplete="off">
+            <input id="codeIn" aria-label="Code from your email" autocomplete="one-time-code" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="16" placeholder="Code (exactly as in the email)">
+            <button class="btn primary" type="submit">Enter code</button>
+            <button class="btn quiet" type="button" id="codeSkip">Skip this one</button>
+          </form>
+          <div class="note" id="codeNote" hidden></div>
+        </div>
+        <ul class="apps" id="codeList"></ul>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
+          <button class="btn primary" id="finishAll">Finish all</button>
+          <span class="help" style="margin:0">Job Hunter opens each one again, fills it and clicks Submit, so the employer emails you a fresh code.
+            You type the code here. It never reads your email.</span>
+        </div>
+      </section>
+      <section class="panel handoff" id="handoff" hidden aria-live="assertive">
+        <h2>Your turn</h2>
+        <p id="hoText"></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn primary" id="hoGo" hidden>Submit it for me</button>
+          <button class="btn primary" id="hoDone">I submitted it</button>
+          <button class="btn" id="hoSkip">Skip this job</button>
+        </div>
+      </section>
+      <section class="panel codes" id="approvalPanel" hidden aria-live="polite">
+        <h2>Waiting for your OK<span class="when" id="okWhen"></span></h2>
+        <p class="help" style="margin:0 0 8px">These resumes are ready. Only the ones you approve are sent; the rest wait. Tick them, or
+          type their numbers (for example <b>1, 3, 4</b>, <b>2-5</b> or <b>all</b>).</p>
+        <div class="twrap"><table class="t" id="okTable"><thead><tr><th>#</th><th></th><th>Role</th><th>Fit</th><th>ATS</th><th>Site</th>
+          <th>Cover letter</th><th>Resume</th></tr></thead><tbody></tbody></table></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+          <input id="okNums" placeholder="Numbers: 1, 3, 4" aria-label="Numbers of the applications to approve"
+                 style="width:170px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)">
+          <button class="btn primary" id="okSend">Approve and send now</button>
+          <button class="btn" id="okLater">Approve for the next apply time</button>
+          <button class="btn quiet" id="okNo">Say no to these</button>
+        </div>
+      </section>
+  </div>
 
-  <section class="panel handoff" id="handoff" hidden aria-live="assertive">
-    <h2>Your turn</h2>
-    <p id="hoText"></p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn primary" id="hoGo" hidden>Submit it for me</button>
-      <button class="btn primary" id="hoDone">I submitted it</button>
-      <button class="btn" id="hoSkip">Skip this job</button>
-    </div>
-  </section>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="home" aria-selected="true">Home</button>
+    <button role="tab" data-tab="list" aria-selected="false"><span class="l">Top list</span><span class="s">List</span></button>
+    <button role="tab" data-tab="apps" aria-selected="false"><span class="l">Applications</span><span class="s">Apps</span><span class="count" id="appsCount" hidden></span></button>
+    <button role="tab" data-tab="activity" aria-selected="false">Activity</button>
+    <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
+  </nav>
 
-  <section class="panel codes" id="needsPanel" hidden aria-live="polite">
-    <h2 id="needsTitle">Needs you</h2>
-    <ul class="apps" id="needsList"></ul>
-    <button class="btn" id="closeParked" hidden>Close them all (they stay under Needs you)</button>
-    <p class="help" style="margin:6px 0 0"><b>Continue in a browser window</b> opens the application on your Mac, fills it again and
-      stops where it needs you: solve the CAPTCHA, answer the question or type the code there, then submit. Job Hunter records it when the site confirms.</p>
-  </section>
-
-  <section class="panel codes" id="approvalPanel" hidden aria-live="polite">
-    <h2>Waiting for your OK<span class="when" id="okWhen"></span></h2>
-    <p class="help" style="margin:0 0 8px">These resumes are ready. Only the ones you approve are sent; the rest wait. Tick them, or
-      type their numbers (for example <b>1, 3, 4</b>, <b>2-5</b> or <b>all</b>).</p>
-    <div class="twrap"><table class="t" id="okTable"><thead><tr><th>#</th><th></th><th>Role</th><th>Fit</th><th>ATS</th><th>Site</th>
-      <th>Cover letter</th><th>Resume</th></tr></thead><tbody></tbody></table></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
-      <input id="okNums" placeholder="Numbers: 1, 3, 4" aria-label="Numbers of the applications to approve"
-             style="width:170px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)">
-      <button class="btn primary" id="okSend">Approve and send now</button>
-      <button class="btn" id="okLater">Approve for the next apply time</button>
-      <button class="btn quiet" id="okNo">Say no to these</button>
-    </div>
-  </section>
-
-  <section class="panel imp" id="importPanel" style="margin-top:22px">
-    <h2>What should it apply to?</h2>
-    <textarea id="impLinks" aria-label="Job links or a request" placeholder="Paste job links or a Google Sheets link, or type a request, e.g. &quot;search for a data science internship and apply to only 1&quot;"></textarea>
-    <div class="plan" id="planBox" hidden>
-      <p id="planText"></p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="planGo">Start</button>
-        <button class="btn" id="planCancel">Cancel</button></div>
-    </div>
-    <div class="row">
-      <label class="btn" for="impFile" style="cursor:pointer">Add a spreadsheet</label>
-      <input type="file" id="impFile" accept=".xlsx,.csv" hidden>
-      <span class="file" id="impFileName">.xlsx or .csv, one job per row with its link in any column</span>
-    </div>
-    <div class="row">
-      <label class="check"><input type="checkbox" id="impWatch" checked>Show the browser on my Mac and wait for me if it needs help</label>
-      <label class="check"><input type="checkbox" id="impPractice">Practice: fill the form but don't submit</label>
-    </div>
-    <div class="row">
-      <button class="btn primary" id="impGo">Tailor and apply now</button>
-      <button class="btn" id="impTonight">Save for tonight's run</button>
-    </div>
-    <p class="help" id="tonightState" style="margin:10px 0 0"></p>
-    <div class="row">
-      <span class="help" style="margin:0">Same rules as the nightly run: eligibility, never twice, posted within your day limit.
-        A spreadsheet keeps your best 20. Tailoring takes a few minutes per job.</span>
-    </div>
-  </section>
-
-  <section class="panel result" id="resultPanel" hidden style="margin-top:22px" aria-live="polite">
-    <h2>Results<span class="when" id="resWhen"></span></h2>
-    <p class="head" id="resHead"></p>
-    <div id="resProblems"></div>
-    <ul class="picked" id="resPicked"></ul>
-    <div id="resGroups"></div>
-  </section>
-
-  <section class="panel" id="listPanel" style="margin-top:22px">
-    <h2>Your top list<span class="when" id="listWhen"></span></h2>
-    <p class="head" id="listHead">Not built yet. Tap Refresh the list: it searches every job site and rates each match against your resume.</p>
-    <p class="help" id="listToday" style="margin:0 0 10px"></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
-      <button class="btn primary" data-run="refresh">Refresh the list</button>
-      <span style="display:flex;gap:6px;align-items:center">
-        <button class="btn" id="listApply">Apply to the next</button>
-        <input id="listN" type="number" min="1" max="80" value="5" aria-label="How many to apply to now"
-               style="width:64px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)">
-        <span class="meta">now</span></span>
-    </div>
-    <div class="cols" style="gap:18px">
-      <div class="side" style="gap:6px">
-        <div class="field"><label for="l_fit">Lowest fit for the list<small>Out of 10 (7 = a score of 70/100), rated by Claude against your resume</small></label>
-          <input id="l_fit" type="number" min="1" max="10" data-key="list.min_fit"></div>
-        <div class="field"><label for="l_size">List size<small>The best this many</small></label>
-          <input id="l_size" type="number" min="10" max="300" data-key="list.size"></div>
-        <div class="field"><label for="l_day">Applications a day<small>Spread over the apply times</small></label>
-          <input id="l_day" type="number" min="1" max="80" data-key="list.per_day"></div>
-      </div>
-      <div class="side" style="gap:6px">
-        <div class="field stack"><label for="l_times">Apply times<small>24-hour clock, separated by commas</small></label>
-          <input id="l_times" data-key="list.times" style="font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)"></div>
-        <div class="field stack"><span>Apply at these times<small id="listSched">Turning this on replaces the nightly run (it searched again every night).
-          The list is refreshed once a day at 9:00.</small></span>
-          <div style="display:flex;gap:6px"><button class="btn" id="listOn">Turn on</button><button class="btn quiet" id="listOff">Turn off</button></div></div>
-        <div class="field stack"><span>Prepare resumes ahead<small>After the refresh and each apply time, the next apply time's
-          resumes are tailored two at a time, so it mostly just submits. Strong matches (8/10+) use Sonnet.</small></span>
-          <div class="seg" data-seg="list.prepare_ahead" role="group" aria-label="Prepare resumes ahead">
-            <button data-v="true">On</button><button data-v="false">Off</button></div></div>
-        <div class="field"><label for="l_model">Rating model<small>Haiku uses the least</small></label>
-          <select id="l_model" data-key="list.rate_model"><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option><option value="opus">Opus</option></select></div>
-      </div>
-    </div>
-    <details class="raw" style="margin-top:10px"><summary id="sitesSum">Job sites searched</summary><ul class="feed" id="sites"></ul></details>
-    <ol class="apps" id="listJobs" style="padding-left:0;list-style:none"></ol>
-  </section>
-
-  <section class="track" aria-label="Pipeline">
-    <div class="stages" id="stages">
-      <div class="stage" data-task="find"><div class="node">1</div><h3>Find jobs</h3>
-        <p data-info="find">GitHub lists, Adzuna and company job boards</p>
-        <button class="btn" data-run="find">Find jobs now</button></div>
-      <div class="stage" data-task="tailor"><div class="node">2</div><h3>Tailor resumes</h3>
-        <p data-info="tailor">Your skill writes a resume and cover letter per job</p>
-        <button class="btn" data-run="tailor">Tailor now</button></div>
-      <div class="stage" data-task="apply"><div class="node">3</div><h3>Apply</h3>
-        <p data-info="apply">Fills and submits applications</p>
-        <button class="btn" data-run="apply">Apply now</button></div>
-      <div class="stage" data-task="report"><div class="node">4</div><h3>Report</h3>
-        <p data-info="report">What was sent, skipped and why</p>
-        <button class="btn" data-run="report">Make report</button>
-        <a class="btn quiet" id="openReport" target="_blank" hidden>Open report</a></div>
-    </div>
-    <div class="now" aria-live="polite">
-      <span class="state" id="nowState">Idle</span>
-      <div class="what" id="nowWhat">Nothing is running.</div>
-      <div class="sub" id="nowSub"></div>
-      <div class="bar" id="nowBar" hidden><span style="width:0"></span></div>
-    </div>
-    <div class="browser" id="browser" hidden>
-      <div class="chrome"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="addr" id="liveUrl">about:blank</span><span class="live" id="liveBadge" hidden>Live</span></div>
-      <div class="view" id="liveView"><img id="liveImg" alt="What the application browser is showing right now"></div>
-      <div class="caption" id="liveCap"></div>
-    </div>
-    <div class="funnel" id="funnel"></div>
-    <div class="runbar">
-      <button class="btn primary" data-run="everything">Run everything now</button>
-      <button class="btn" id="stop" hidden>Stop</button>
-      <span class="note" id="runnote">Finds jobs, picks the best 20, tailors, applies and writes the report.</span>
-    </div>
-    <details class="raw"><summary>Terminal output</summary><pre class="log show" id="log"></pre></details>
-  </section>
-
+  <main class="pane" data-pane="home" role="tabpanel">
+      <section class="panel codes" id="needsPanel" hidden aria-live="polite">
+        <h2 id="needsTitle">Needs you</h2>
+        <ul class="apps" id="needsList"></ul>
+        <button class="btn" id="needsMore" hidden></button>
+        <button class="btn" id="closeParked" hidden>Close them all (they stay under Needs you)</button>
+        <p class="help" style="margin:6px 0 0"><b>Continue in a browser window</b> opens the application on your Mac, fills it again and
+          stops where it needs you: solve the CAPTCHA, answer the question or type the code there, then submit. Job Hunter records it when the site confirms.</p>
+      </section>
+      <section class="panel imp" id="importPanel">
+        <h2>What should it apply to?</h2>
+        <textarea id="impLinks" aria-label="Job links or a request" placeholder="Paste job links or a Google Sheets link, or type a request, e.g. &quot;search for a data science internship and apply to only 1&quot;"></textarea>
+        <div class="plan" id="planBox" hidden>
+          <p id="planText"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="planGo">Start</button>
+            <button class="btn" id="planCancel">Cancel</button></div>
+        </div>
+        <div class="row">
+          <label class="btn" for="impFile" style="cursor:pointer">Add a spreadsheet</label>
+          <input type="file" id="impFile" accept=".xlsx,.csv" hidden>
+          <span class="file" id="impFileName">.xlsx or .csv, one job per row with its link in any column</span>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="impWatch" checked>Show the browser on my Mac and wait for me if it needs help</label>
+          <label class="check"><input type="checkbox" id="impPractice">Practice: fill the form but don't submit</label>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="impGo">Tailor and apply now</button>
+          <button class="btn" id="impTonight">Save for tonight's run</button>
+        </div>
+        <p class="help" id="tonightState" style="margin:10px 0 0"></p>
+        <div class="row">
+          <span class="help" style="margin:0">Same rules as the nightly run: eligibility, never twice, posted within your day limit.
+            A spreadsheet keeps your best 20. Tailoring takes a few minutes per job.</span>
+        </div>
+      </section>
+      <section class="panel result" id="resultPanel" hidden aria-live="polite">
+        <h2>Results<span class="when" id="resWhen"></span></h2>
+        <p class="head" id="resHead"></p>
+        <div id="resProblems"></div>
+        <ul class="picked" id="resPicked"></ul>
+        <button class="btn" id="resMore" hidden style="margin:0 0 12px"></button>
+        <div id="resGroups"></div>
+      </section>
+      <section class="track" aria-label="Pipeline">
+        <div class="stages" id="stages">
+          <div class="stage" data-task="find"><div class="node">1</div><h3>Find jobs</h3>
+            <p data-info="find">GitHub lists, Adzuna and company job boards</p>
+            <button class="btn" data-run="find">Find jobs now</button></div>
+          <div class="stage" data-task="tailor"><div class="node">2</div><h3>Tailor resumes</h3>
+            <p data-info="tailor">Your skill writes a resume and cover letter per job</p>
+            <button class="btn" data-run="tailor">Tailor now</button></div>
+          <div class="stage" data-task="apply"><div class="node">3</div><h3>Apply</h3>
+            <p data-info="apply">Fills and submits applications</p>
+            <button class="btn" data-run="apply">Apply now</button></div>
+          <div class="stage" data-task="report"><div class="node">4</div><h3>Report</h3>
+            <p data-info="report">What was sent, skipped and why</p>
+            <button class="btn" data-run="report">Make report</button>
+            <a class="btn quiet" id="openReport" target="_blank" hidden>Open report</a></div>
+        </div>
+        <div class="now" aria-live="polite">
+          <span class="state" id="nowState">Idle</span>
+          <div class="what" id="nowWhat">Nothing is running.</div>
+          <div class="sub" id="nowSub"></div>
+          <div class="bar" id="nowBar" hidden><span style="width:0"></span></div>
+        </div>
+        <div class="browser" id="browser" hidden>
+          <div class="chrome"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="addr" id="liveUrl">about:blank</span><span class="live" id="liveBadge" hidden>Live</span></div>
+          <div class="view" id="liveView"><img id="liveImg" alt="What the application browser is showing right now"></div>
+          <div class="caption" id="liveCap"></div>
+        </div>
+        <div class="funnel" id="funnel"></div>
+        <div class="runbar">
+          <button class="btn primary" data-run="everything">Run everything now</button>
+          <button class="btn" id="stop" hidden>Stop</button>
+        <button class="btn quiet" id="stepsToggle" aria-expanded="false">Run one step</button>
+          <span class="note" id="runnote">Finds jobs, picks the best 20, tailors, applies and writes the report.</span>
+        </div>
+        <details class="raw"><summary>Terminal output</summary><pre class="log show" id="log"></pre></details>
+      </section>
   <p class="summary" id="summary"></p>
+  </main>
 
-  <section class="panel tracker" id="trackerPanel">
-    <div class="head">
-      <h2>Applications sent</h2>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <input class="tsearch" id="tsearch" type="search" placeholder="Search company, role, location" aria-label="Search applications">
-        <a class="btn" href="/api/applied.xlsx" id="xlsxBtn">Download Excel</a>
-        <a class="btn quiet" href="/api/applied.csv">CSV</a>
-      </div>
-    </div>
-    <div class="tstats" id="tstats"></div>
-    <div id="followups"></div>
-    <details class="raw" style="margin:6px 0 10px"><summary id="hoSum">Handover note</summary>
-      <p class="help" style="margin:6px 0">Written once a day when your applying day turns over: what was sent, what waits on you,
-        follow-ups due, what worked, problems. A later Claude Code session can read it to pick up where things stand.</p>
-      <button class="btn" id="hoWrite">Write one now</button>
-      <pre id="hoText" style="white-space:pre-wrap;font-size:12.5px;max-height:340px;overflow:auto"></pre></details>
-    <div id="replies"></div>
-    <div class="twrap"><table class="t" id="tracker"><thead><tr>
-      <th data-sort="applied_at" aria-sort="descending">Applied</th><th data-sort="title">Role</th><th data-sort="posted">Posted</th>
-      <th data-sort="age_days">Age when applied</th><th data-sort="fit">Fit</th><th data-sort="ats_after">ATS</th>
-      <th>Resume used</th><th data-sort="source">Source</th><th data-sort="confirmed">Status</th><th data-sort="response">Response</th></tr></thead>
-      <tbody><tr><td colspan="10" class="empty">No applications sent yet.</td></tr></tbody></table></div>
-  </section>
+  <main class="pane" data-pane="list" role="tabpanel" hidden>
+      <section class="panel" id="listPanel">
+        <h2>Your top list<span class="when" id="listWhen"></span></h2>
+        <p class="head" id="listHead">Not built yet. Tap Refresh the list: it searches every job site and rates each match against your resume.</p>
+        <p class="help" id="listToday" style="margin:0 0 10px"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+          <button class="btn primary" data-run="refresh">Refresh the list</button>
+          <span style="display:flex;gap:6px;align-items:center">
+            <button class="btn" id="listApply">Apply to the next</button>
+            <input id="listN" type="number" min="1" max="80" value="5" aria-label="How many to apply to now"
+                   style="width:64px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)">
+            <span class="meta">now</span></span>
+        </div>
+        <details class="raw" style="margin:4px 0 10px"><summary>List settings: lowest fit, size, apply times</summary>
+        <div class="cols" style="gap:18px">
+          <div class="side" style="gap:6px">
+            <div class="field"><label for="l_fit">Lowest fit for the list<small>Out of 10 (7 = a score of 70/100), rated by Claude against your resume</small></label>
+              <input id="l_fit" type="number" min="1" max="10" data-key="list.min_fit"></div>
+            <div class="field"><label for="l_size">List size<small>The best this many</small></label>
+              <input id="l_size" type="number" min="10" max="300" data-key="list.size"></div>
+            <div class="field"><label for="l_day">Applications a day<small>Spread over the apply times</small></label>
+              <input id="l_day" type="number" min="1" max="80" data-key="list.per_day"></div>
+          </div>
+          <div class="side" style="gap:6px">
+            <div class="field stack"><label for="l_times">Apply times<small>24-hour clock, separated by commas</small></label>
+              <input id="l_times" data-key="list.times" style="font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)"></div>
+            <div class="field stack"><span>Apply at these times<small id="listSched">Turning this on replaces the nightly run (it searched again every night).
+              The list is refreshed once a day at 9:00.</small></span>
+              <div style="display:flex;gap:6px"><button class="btn" id="listOn">Turn on</button><button class="btn quiet" id="listOff">Turn off</button></div></div>
+            <div class="field stack"><span>Prepare resumes ahead<small>After the refresh and each apply time, the next apply time's
+              resumes are tailored two at a time, so it mostly just submits. Strong matches (8/10+) use Sonnet.</small></span>
+              <div class="seg" data-seg="list.prepare_ahead" role="group" aria-label="Prepare resumes ahead">
+                <button data-v="true">On</button><button data-v="false">Off</button></div></div>
+            <div class="field"><label for="l_model">Rating model<small>Haiku uses the least</small></label>
+              <select id="l_model" data-key="list.rate_model"><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option><option value="opus">Opus</option></select></div>
+          </div>
+        </div>
+        </details>
+        <details class="raw" style="margin-top:10px"><summary id="sitesSum">Job sites searched</summary><ul class="feed" id="sites"></ul></details>
+        <ol class="apps" id="listJobs" style="padding-left:0;list-style:none"></ol>
+      </section>
+  </main>
 
-  <div class="cols">
-    <div class="side" style="gap:22px">
+  <main class="pane" data-pane="apps" role="tabpanel" hidden>
+      <section class="panel tracker" id="trackerPanel">
+        <div class="head">
+          <h2>Applications sent</h2>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <input class="tsearch" id="tsearch" type="search" placeholder="Search company, role, location" aria-label="Search applications">
+            <a class="btn" href="/api/applied.xlsx" id="xlsxBtn">Download Excel</a>
+            <a class="btn quiet" href="/api/applied.csv">CSV</a>
+          </div>
+        </div>
+        <div class="tstats" id="tstats"></div>
+        <div id="followups"></div>
+        <details class="raw" style="margin:6px 0 10px"><summary id="hvSum">Handover note</summary>
+          <p class="help" style="margin:6px 0">Written once a day when your applying day turns over: what was sent, what waits on you,
+            follow-ups due, what worked, problems. A later Claude Code session can read it to pick up where things stand.</p>
+          <button class="btn" id="hvWrite">Write one now</button>
+          <pre id="hvText" style="white-space:pre-wrap;font-size:12.5px;max-height:340px;overflow:auto"></pre></details>
+        <div id="replies"></div>
+        <div class="twrap"><table class="t" id="tracker"><thead><tr>
+          <th data-sort="applied_at" aria-sort="descending">Applied</th><th data-sort="title">Role</th><th data-sort="posted">Posted</th>
+          <th data-sort="age_days">Age when applied</th><th data-sort="fit">Fit</th><th data-sort="ats_after">ATS</th>
+          <th>Resume used</th><th data-sort="source">Source</th><th data-sort="confirmed">Status</th><th data-sort="response">Response</th></tr></thead>
+          <tbody><tr><td colspan="10" class="empty">No applications sent yet.</td></tr></tbody></table></div>
+      </section>
+    <section class="panel" id="appsPanel">
+      <h2>Applications</h2>
+      <div class="filters" id="filters" role="group" aria-label="Filter applications"></div>
+      <ul class="apps" id="apps"></ul>
+    </section>
+  </main>
+
+  <main class="pane" data-pane="activity" role="tabpanel" hidden>
+    <div class="cols">
     <section class="panel">
       <h2>What it did</h2>
       <ul class="feed" id="feed"><li class="empty">No activity yet. Run everything now, or wait for the schedule.</li></ul>
@@ -424,166 +562,159 @@ code{font:12.5px ui-monospace,Menlo,monospace;background:var(--bg);padding:1px 5
       <h2 id="skipTitle">Skipped while searching</h2>
       <div id="skipped"><p class="empty">Nothing skipped yet.</p></div>
     </section>
-    <section class="panel" id="appsPanel">
-      <h2>Applications</h2>
-      <div class="filters" id="filters" role="group" aria-label="Filter applications"></div>
-      <ul class="apps" id="apps"></ul>
+    </div>
+  </main>
+
+  <main class="pane" data-pane="settings" role="tabpanel" hidden>
+    <div class="settings">
+    <section class="panel">
+      <h2>Applying</h2>
+      <div class="field stack"><span>When a resume is ready<small id="modeHelp"></small></span>
+        <div class="seg" id="mode" role="group" aria-label="Apply mode">
+          <button data-v="off">Wait</button><button data-v="dry-run">Practice</button><button data-v="submit">Submit</button></div></div>
+      <div class="field"><label for="s_top">Jobs per run<small>Each one uses a Claude run</small></label>
+        <input id="s_top" type="number" min="1" max="20" data-key="search.top_n_to_tailor"></div>
+      <div class="field stack"><span>"Apply to 10" means 10 sent<small>A job that can't be sent (not eligible on its full
+        posting, low ATS, closed) is replaced by your next best match, until that many are sent.</small></span>
+        <div class="seg" data-seg="selection.until_sent" role="group" aria-label="Keep going until that many are sent">
+          <button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <div class="field stack"><span>Count only ones sent by itself<small>"Apply to 5" keeps going until 5 are sent with no
+        help from you. One that needs you stays open in its tab and it moves on.</small></span>
+        <div class="seg" data-seg="selection.count_only_automatic" role="group" aria-label="Count only applications sent by itself">
+          <button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <div class="field stack"><span>Sites that worked go first<small>Jobs on sites where it has sent applications by itself
+        (Greenhouse, Ashby…) are tried before the rest.</small></span>
+        <div class="seg" data-seg="selection.proven_sites_first" role="group" aria-label="Sites that worked go first">
+          <button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <div class="field stack"><span>Ask me before sending<small>Ask me: prepared applications wait in a numbered table
+        (Waiting for your OK, at the top; your phone too) and only the ones you approve are sent. Your own links are always sent.</small></span>
+        <div class="seg" data-seg="approval.mode" role="group" aria-label="Ask before sending">
+          <button data-v="auto">Send by itself</button><button data-v="batch">Ask me</button></div></div>
+      <div class="field"><label for="s_batch">Ready and waiting for your OK<small>With Ask me: resumes kept prepared</small></label>
+        <input id="s_batch" type="number" min="1" max="40" data-key="approval.batch_size"></div>
+      <div class="field"><label for="s_fu">Follow up after<small>Days after sending (0 = no follow-up dates)</small></label>
+        <input id="s_fu" type="number" min="0" max="30" data-key="tracker.follow_up_days"></div>
+      <div class="field stack"><span>Excel tracker<small>reports/Job_Hunter_Tracker.xlsx, kept up to date after every application</small></span>
+        <div class="seg" data-seg="tracker.excel" role="group" aria-label="Excel tracker">
+          <button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <div class="field stack"><span>Daily handover note<small>reports/handover/, once a day</small></span>
+        <div class="seg" data-seg="tracker.handover" role="group" aria-label="Daily handover note">
+          <button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <div class="field"><label for="s_maxt">Most resumes for one request<small>When it keeps going</small></label>
+        <input id="s_maxt" type="number" min="5" max="60" data-key="selection.max_tailored"></div>
+      <div class="field"><label for="s_cap">Most applications per day</label>
+        <input id="s_cap" type="number" min="1" max="50" data-key="auto_apply.max_submits_per_day"></div>
+      <div class="field"><label for="s_fit">Lowest fit to apply<small>Out of 10</small></label>
+        <input id="s_fit" type="number" min="0" max="10" data-key="search.min_fit_to_apply"></div>
+      <div class="field"><label for="s_ats">Lowest ATS score to apply<small>Percent. A resume below this is never sent.</small></label>
+        <input id="s_ats" type="number" min="0" max="100" data-key="search.min_ats_to_apply"></div>
+      <div class="field"><label for="s_age">Only jobs posted within<small>Days. Older postings are never applied to.</small></label>
+        <input id="s_age" type="number" min="1" max="30" data-key="search.max_age_days"></div>
+      <div class="field"><label for="s_avail">Available from<small>Internships that start earlier (Winter 2027, Jan - Apr…) are skipped</small></label>
+        <input id="s_avail" type="date" data-key="search.available_from"></div>
+      <div class="field"><label for="s_fmt">Resume format<small>Test all three, then use the best</small></label>
+        <select id="s_fmt" data-key="resume_formats.choose"><option value="auto">Test, then the best</option><option value="claude">Claude picks each time</option>
+          <option value="jake">Always Jake's</option><option value="trevor">Always Trevor</option><option value="amazon">Always Amazon</option></select></div>
+      <div class="field"><label for="s_trial">Resumes in the format test<small>Rotating Jake's, Trevor, Amazon</small></label>
+        <input id="s_trial" type="number" min="0" max="30" data-key="resume_formats.trial_runs"></div>
+      <div id="formatsPanel" style="margin:4px 0 10px"></div>
+      <div class="field"><label for="s_model">Claude model<small>Opus: best quality. Sonnet: faster, uses less.</small></label>
+        <select id="s_model" data-key="profile.tailor_model"><option value="opus">Opus</option><option value="sonnet">Sonnet</option></select></div>
+    </section>
+    <section class="panel" id="phonePanel">
+      <h2>Phone and notifications</h2>
+      <div class="field stack"><span>Alerts on your phone<small>With the free ntfy app</small></span>
+        <ol class="steps">
+          <li>Install <b>ntfy</b> from the App Store.</li>
+          <li>In ntfy, tap <b>+</b> and paste this topic name, then <b>Subscribe</b>:
+            <div class="linkbox"><input id="ntfyTopic" readonly aria-label="Your private ntfy topic"><button class="btn" data-copy="ntfyTopic">Copy</button></div></li>
+          <li>Tap <b>Send a test</b> below. Allow notifications when ntfy asks.</li>
+        </ol>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="phoneTest">Send a test</button>
+          <button class="btn quiet" id="newTopic">New topic name</button></div>
+        <small>Keep the topic name private: anyone who knows it can read your alerts. Alerts only carry job titles,
+          companies and counts, never your answers or the dashboard key.</small></div>
+      <div class="field stack"><span>Dashboard on your phone<small id="tsState">Checking…</small></span>
+        <div class="linkbox" id="linkBox" hidden><input id="phoneLink" readonly aria-label="Phone link">
+          <button class="btn" data-copy="phoneLink">Copy</button></div>
+        <small id="linkHelp" hidden>Copy it here, then on your iPhone paste it into Safari (Universal Clipboard) or AirDrop it.
+          Open it once with Tailscale on, then Share → Add to Home Screen. Alerts you tap open the dashboard.</small></div>
+      <div class="field stack"><span>Chrome extension<small>Fills applications in your own Chrome; you press Submit</small></span>
+        <ol class="steps">
+          <li>In Chrome open <b>chrome://extensions</b>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the
+            <b>extension</b> folder inside your Job Hunter folder.</li>
+          <li>Click the extension's icon, then <b>Settings</b>, and paste this key:
+            <div class="linkbox"><input id="extKey" readonly aria-label="Extension key"><button class="btn" data-copy="extKey">Copy</button></div></li>
+        </ol>
+        <small>The key lets the extension read your answers and resumes from this Mac. Don't share it.</small></div>
+      <div class="field stack"><span>Keep it reachable<small id="powerState"></small></span>
+        <div class="seg" data-seg="remote.stay_awake_on_battery" role="group" aria-label="Stay awake on battery">
+          <button data-v="true">Stay awake on battery</button><button data-v="false">Normal</button></div></div>
+      <div class="field stack"><span>Alerts on your phone</span>
+        <div class="seg" data-seg="notify.phone" role="group" aria-label="Phone alerts"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <div class="field stack"><span>Notifications on this Mac<small>If none appear: System Settings → Notifications → Script Editor → Allow</small></span>
+        <div class="seg" data-seg="notify.mac" role="group" aria-label="Mac notifications"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <div class="field"><label for="n_every">Alert every N applications sent<small>0 = only the summary when a run ends</small></label>
+        <input id="n_every" type="number" min="0" max="20" data-key="notify.progress_every"></div>
+      <div class="field stack"><span>Send the morning report<small>Every application sent, with the resume used</small></span>
+        <div class="seg" data-seg="notify.morning_report" role="group" aria-label="Morning report alerts"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+    </section>
+    <section class="panel">
+      <h2>Claude helper</h2>
+      <p class="help" style="margin:0 0 8px">Takes over when an application gets stuck: pop-ups, multi-page forms, missing Submit
+        button, errors after Submit, unexpected questions. It never solves CAPTCHAs, enters emailed codes or creates accounts,
+        and only uses your real information.</p>
+      <div class="field stack"><span>Helper</span>
+        <div class="seg" data-seg="assistant.enabled" role="group" aria-label="Claude helper">
+          <button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <div class="field"><label for="a_model">Model<small>Sonnet: fast. Opus: best. Haiku: cheapest.</small></label>
+        <select id="a_model" data-key="assistant.model"><option value="claude-sonnet-5-5">Sonnet</option>
+          <option value="claude-opus-5-5">Opus</option><option value="claude-haiku-5-5">Haiku</option></select></div>
+      <div class="field"><label for="a_steps">Steps per stuck job</label>
+        <input id="a_steps" type="number" min="3" max="30" data-key="assistant.max_steps_per_job"></div>
+      <div class="field stack"><label for="apikey">Claude API key<small id="keyState">Checking…</small></label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <input id="apikey" type="password" autocomplete="off" placeholder="sk-ant-…" style="flex:1;min-width:150px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)">
+          <button class="btn" id="keySave">Save</button><button class="btn" id="keyTest">Test</button><button class="btn quiet" id="keyRemove" hidden>Remove</button>
+        </div></div>
+      <p class="help">Without a key it uses your Claude Code login (slower). Get a key at console.anthropic.com. It's saved only on this Mac, in <code>.env</code>.</p>
+    </section>
+    <section class="panel" id="learnedPanel">
+      <h2>What it learned from you</h2>
+      <p class="help" style="margin:0 0 8px">When you finish an application yourself, the answers you typed are saved here.
+        The next form that asks the same question gets the same answer, and Claude sees them as examples for new questions.
+        Answers that name a company are only used as examples. Your answers file always comes first.</p>
+      <div class="field stack"><span>Answer optional questions too<small>Experience, links, "anything else?"… from your
+        resume bank and these answers, so they aren't left blank. Demographic, pay and referral questions are never guessed.</small></span>
+        <div class="seg" data-seg="auto_apply.answer_optional_questions" role="group" aria-label="Answer optional questions">
+          <button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <details id="teachBox" style="margin:6px 0 10px"><summary><b>Teach it from an application you finished</b></summary>
+        <p class="help" style="margin:6px 0">Open the application's review page (or its confirmation email), select all, copy, and paste it here.</p>
+        <textarea id="teachText" rows="7" aria-label="The application, pasted" placeholder="Paste the review page here"
+          style="width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"></textarea>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+          <input id="teachCompany" placeholder="Company" aria-label="Company" style="flex:1;min-width:120px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)">
+          <input id="teachTitle" placeholder="Job title" aria-label="Job title" style="flex:1;min-width:120px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)">
+          <button class="btn primary" id="teachGo">Learn from it</button></div>
+        <div id="teachOut" aria-live="polite"></div>
+      </details>
+      <ul class="apps" id="learned"><li class="empty">Nothing yet. Finish an application yourself and it learns from it.</li></ul>
+    </section>
+    <section class="panel">
+      <h2>Nightly schedule</h2>
+      <div class="field"><label for="nightH">Run at</label>
+        <select id="nightH"></select></div>
+      <div class="field"><label for="mornH">Morning report at</label>
+        <select id="mornH"></select></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn primary" id="schedOn">Turn on</button>
+        <button class="btn" id="schedOff">Turn off</button>
+      </div>
+      <p class="help" id="wakeHelp"></p>
+      <pre class="log show" id="schedOut" hidden style="max-height:180px;margin-top:10px"></pre>
     </section>
     </div>
-
-    <div class="side">
-      <section class="panel">
-        <h2>Applying</h2>
-        <div class="field stack"><span>When a resume is ready<small id="modeHelp"></small></span>
-          <div class="seg" id="mode" role="group" aria-label="Apply mode">
-            <button data-v="off">Wait</button><button data-v="dry-run">Practice</button><button data-v="submit">Submit</button></div></div>
-        <div class="field"><label for="s_top">Jobs per run<small>Each one uses a Claude run</small></label>
-          <input id="s_top" type="number" min="1" max="20" data-key="search.top_n_to_tailor"></div>
-        <div class="field stack"><span>"Apply to 10" means 10 sent<small>A job that can't be sent (not eligible on its full
-          posting, low ATS, closed) is replaced by your next best match, until that many are sent.</small></span>
-          <div class="seg" data-seg="selection.until_sent" role="group" aria-label="Keep going until that many are sent">
-            <button data-v="true">On</button><button data-v="false">Off</button></div></div>
-        <div class="field stack"><span>Count only ones sent by itself<small>"Apply to 5" keeps going until 5 are sent with no
-          help from you. One that needs you stays open in its tab and it moves on.</small></span>
-          <div class="seg" data-seg="selection.count_only_automatic" role="group" aria-label="Count only applications sent by itself">
-            <button data-v="true">On</button><button data-v="false">Off</button></div></div>
-        <div class="field stack"><span>Sites that worked go first<small>Jobs on sites where it has sent applications by itself
-          (Greenhouse, Ashby…) are tried before the rest.</small></span>
-          <div class="seg" data-seg="selection.proven_sites_first" role="group" aria-label="Sites that worked go first">
-            <button data-v="true">On</button><button data-v="false">Off</button></div></div>
-        <div class="field stack"><span>Ask me before sending<small>Ask me: prepared applications wait in a numbered table
-          (Waiting for your OK, at the top; your phone too) and only the ones you approve are sent. Your own links are always sent.</small></span>
-          <div class="seg" data-seg="approval.mode" role="group" aria-label="Ask before sending">
-            <button data-v="auto">Send by itself</button><button data-v="batch">Ask me</button></div></div>
-        <div class="field"><label for="s_batch">Ready and waiting for your OK<small>With Ask me: resumes kept prepared</small></label>
-          <input id="s_batch" type="number" min="1" max="40" data-key="approval.batch_size"></div>
-        <div class="field"><label for="s_fu">Follow up after<small>Days after sending (0 = no follow-up dates)</small></label>
-          <input id="s_fu" type="number" min="0" max="30" data-key="tracker.follow_up_days"></div>
-        <div class="field stack"><span>Excel tracker<small>reports/Job_Hunter_Tracker.xlsx, kept up to date after every application</small></span>
-          <div class="seg" data-seg="tracker.excel" role="group" aria-label="Excel tracker">
-            <button data-v="true">On</button><button data-v="false">Off</button></div></div>
-        <div class="field stack"><span>Daily handover note<small>reports/handover/, once a day</small></span>
-          <div class="seg" data-seg="tracker.handover" role="group" aria-label="Daily handover note">
-            <button data-v="true">On</button><button data-v="false">Off</button></div></div>
-        <div class="field"><label for="s_maxt">Most resumes for one request<small>When it keeps going</small></label>
-          <input id="s_maxt" type="number" min="5" max="60" data-key="selection.max_tailored"></div>
-        <div class="field"><label for="s_cap">Most applications per day</label>
-          <input id="s_cap" type="number" min="1" max="50" data-key="auto_apply.max_submits_per_day"></div>
-        <div class="field"><label for="s_fit">Lowest fit to apply<small>Out of 10</small></label>
-          <input id="s_fit" type="number" min="0" max="10" data-key="search.min_fit_to_apply"></div>
-        <div class="field"><label for="s_ats">Lowest ATS score to apply<small>Percent. A resume below this is never sent.</small></label>
-          <input id="s_ats" type="number" min="0" max="100" data-key="search.min_ats_to_apply"></div>
-        <div class="field"><label for="s_age">Only jobs posted within<small>Days. Older postings are never applied to.</small></label>
-          <input id="s_age" type="number" min="1" max="30" data-key="search.max_age_days"></div>
-        <div class="field"><label for="s_avail">Available from<small>Internships that start earlier (Winter 2027, Jan - Apr…) are skipped</small></label>
-          <input id="s_avail" type="date" data-key="search.available_from"></div>
-        <div class="field"><label for="s_fmt">Resume format<small>Test all three, then use the best</small></label>
-          <select id="s_fmt" data-key="resume_formats.choose"><option value="auto">Test, then the best</option><option value="claude">Claude picks each time</option>
-            <option value="jake">Always Jake's</option><option value="trevor">Always Trevor</option><option value="amazon">Always Amazon</option></select></div>
-        <div class="field"><label for="s_trial">Resumes in the format test<small>Rotating Jake's, Trevor, Amazon</small></label>
-          <input id="s_trial" type="number" min="0" max="30" data-key="resume_formats.trial_runs"></div>
-        <div id="formatsPanel" style="margin:4px 0 10px"></div>
-        <div class="field"><label for="s_model">Claude model<small>Opus: best quality. Sonnet: faster, uses less.</small></label>
-          <select id="s_model" data-key="profile.tailor_model"><option value="opus">Opus</option><option value="sonnet">Sonnet</option></select></div>
-      </section>
-
-      <section class="panel" id="phonePanel">
-        <h2>Phone and notifications</h2>
-        <div class="field stack"><span>Alerts on your phone<small>With the free ntfy app</small></span>
-          <ol class="steps">
-            <li>Install <b>ntfy</b> from the App Store.</li>
-            <li>In ntfy, tap <b>+</b> and paste this topic name, then <b>Subscribe</b>:
-              <div class="linkbox"><input id="ntfyTopic" readonly aria-label="Your private ntfy topic"><button class="btn" data-copy="ntfyTopic">Copy</button></div></li>
-            <li>Tap <b>Send a test</b> below. Allow notifications when ntfy asks.</li>
-          </ol>
-          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="phoneTest">Send a test</button>
-            <button class="btn quiet" id="newTopic">New topic name</button></div>
-          <small>Keep the topic name private: anyone who knows it can read your alerts. Alerts only carry job titles,
-            companies and counts, never your answers or the dashboard key.</small></div>
-        <div class="field stack"><span>Dashboard on your phone<small id="tsState">Checking…</small></span>
-          <div class="linkbox" id="linkBox" hidden><input id="phoneLink" readonly aria-label="Phone link">
-            <button class="btn" data-copy="phoneLink">Copy</button></div>
-          <small id="linkHelp" hidden>Copy it here, then on your iPhone paste it into Safari (Universal Clipboard) or AirDrop it.
-            Open it once with Tailscale on, then Share → Add to Home Screen. Alerts you tap open the dashboard.</small></div>
-        <div class="field stack"><span>Chrome extension<small>Fills applications in your own Chrome; you press Submit</small></span>
-          <ol class="steps">
-            <li>In Chrome open <b>chrome://extensions</b>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the
-              <b>extension</b> folder inside your Job Hunter folder.</li>
-            <li>Click the extension's icon, then <b>Settings</b>, and paste this key:
-              <div class="linkbox"><input id="extKey" readonly aria-label="Extension key"><button class="btn" data-copy="extKey">Copy</button></div></li>
-          </ol>
-          <small>The key lets the extension read your answers and resumes from this Mac. Don't share it.</small></div>
-        <div class="field stack"><span>Keep it reachable<small id="powerState"></small></span>
-          <div class="seg" data-seg="remote.stay_awake_on_battery" role="group" aria-label="Stay awake on battery">
-            <button data-v="true">Stay awake on battery</button><button data-v="false">Normal</button></div></div>
-        <div class="field stack"><span>Alerts on your phone</span>
-          <div class="seg" data-seg="notify.phone" role="group" aria-label="Phone alerts"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
-        <div class="field stack"><span>Notifications on this Mac<small>If none appear: System Settings → Notifications → Script Editor → Allow</small></span>
-          <div class="seg" data-seg="notify.mac" role="group" aria-label="Mac notifications"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
-        <div class="field"><label for="n_every">Alert every N applications sent<small>0 = only the summary when a run ends</small></label>
-          <input id="n_every" type="number" min="0" max="20" data-key="notify.progress_every"></div>
-        <div class="field stack"><span>Send the morning report<small>Every application sent, with the resume used</small></span>
-          <div class="seg" data-seg="notify.morning_report" role="group" aria-label="Morning report alerts"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
-      </section>
-
-      <section class="panel">
-        <h2>Claude helper</h2>
-        <p class="help" style="margin:0 0 8px">Takes over when an application gets stuck: pop-ups, multi-page forms, missing Submit
-          button, errors after Submit, unexpected questions. It never solves CAPTCHAs, enters emailed codes or creates accounts,
-          and only uses your real information.</p>
-        <div class="field stack"><span>Helper</span>
-          <div class="seg" data-seg="assistant.enabled" role="group" aria-label="Claude helper">
-            <button data-v="true">On</button><button data-v="false">Off</button></div></div>
-        <div class="field"><label for="a_model">Model<small>Sonnet: fast. Opus: best. Haiku: cheapest.</small></label>
-          <select id="a_model" data-key="assistant.model"><option value="claude-sonnet-5-5">Sonnet</option>
-            <option value="claude-opus-5-5">Opus</option><option value="claude-haiku-5-5">Haiku</option></select></div>
-        <div class="field"><label for="a_steps">Steps per stuck job</label>
-          <input id="a_steps" type="number" min="3" max="30" data-key="assistant.max_steps_per_job"></div>
-        <div class="field stack"><label for="apikey">Claude API key<small id="keyState">Checking…</small></label>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <input id="apikey" type="password" autocomplete="off" placeholder="sk-ant-…" style="flex:1;min-width:150px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)">
-            <button class="btn" id="keySave">Save</button><button class="btn" id="keyTest">Test</button><button class="btn quiet" id="keyRemove" hidden>Remove</button>
-          </div></div>
-        <p class="help">Without a key it uses your Claude Code login (slower). Get a key at console.anthropic.com. It's saved only on this Mac, in <code>.env</code>.</p>
-      </section>
-
-      <section class="panel" id="learnedPanel">
-        <h2>What it learned from you</h2>
-        <p class="help" style="margin:0 0 8px">When you finish an application yourself, the answers you typed are saved here.
-          The next form that asks the same question gets the same answer, and Claude sees them as examples for new questions.
-          Answers that name a company are only used as examples. Your answers file always comes first.</p>
-        <div class="field stack"><span>Answer optional questions too<small>Experience, links, "anything else?"… from your
-          resume bank and these answers, so they aren't left blank. Demographic, pay and referral questions are never guessed.</small></span>
-          <div class="seg" data-seg="auto_apply.answer_optional_questions" role="group" aria-label="Answer optional questions">
-            <button data-v="true">On</button><button data-v="false">Off</button></div></div>
-        <details id="teachBox" style="margin:6px 0 10px"><summary><b>Teach it from an application you finished</b></summary>
-          <p class="help" style="margin:6px 0">Open the application's review page (or its confirmation email), select all, copy, and paste it here.</p>
-          <textarea id="teachText" rows="7" aria-label="The application, pasted" placeholder="Paste the review page here"
-            style="width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"></textarea>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
-            <input id="teachCompany" placeholder="Company" aria-label="Company" style="flex:1;min-width:120px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)">
-            <input id="teachTitle" placeholder="Job title" aria-label="Job title" style="flex:1;min-width:120px;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)">
-            <button class="btn primary" id="teachGo">Learn from it</button></div>
-          <div id="teachOut" aria-live="polite"></div>
-        </details>
-        <ul class="apps" id="learned"><li class="empty">Nothing yet. Finish an application yourself and it learns from it.</li></ul>
-      </section>
-
-      <section class="panel">
-        <h2>Nightly schedule</h2>
-        <div class="field"><label for="nightH">Run at</label>
-          <select id="nightH"></select></div>
-        <div class="field"><label for="mornH">Morning report at</label>
-          <select id="mornH"></select></div>
-        <div style="display:flex;gap:8px;margin-top:10px">
-          <button class="btn primary" id="schedOn">Turn on</button>
-          <button class="btn" id="schedOff">Turn off</button>
-        </div>
-        <p class="help" id="wakeHelp"></p>
-        <pre class="log show" id="schedOut" hidden style="max-height:180px;margin-top:10px"></pre>
-      </section>
-    </div>
-  </div>
+  </main>
   <div class="toast" id="toast" role="status"></div>
   <div class="replay" id="replay" role="dialog" aria-modal="true" aria-labelledby="rpTitle">
     <div class="box">
@@ -710,7 +841,11 @@ function render() {
 let impFiles = [], PLAN = null;
 function renderNeeds() {
   const open = Object.fromEntries((S.parked || []).map(x => [x.folder, x]));
-  const rows = S.rows.filter(r => r.status === "Needs you" || r.status === "Waiting for your code" && open[r.folder]);
+  const rows = S.rows.filter(r => r.status === "Needs you" || r.status === "Waiting for your code" && open[r.folder])
+    .sort((a, b) => !!open[b.folder] - !!open[a.folder]);  // the ones open in the browser first
+  const all = $("#needsPanel").classList.contains("all");
+  $("#needsMore").hidden = rows.length <= 3;
+  $("#needsMore").textContent = all ? "Show fewer" : `Show all ${rows.length}`;
   const busy = !!S.running || (P && P.active);
   $("#needsPanel").hidden = !rows.length; if (!rows.length) return;
   $("#needsTitle").textContent = `Needs you (${rows.length})`;
@@ -750,6 +885,9 @@ function renderResult() {
     + (R.source ? ` · from ${R.source}` : "");
   $("#resHead").textContent = R.headline;
   $("#resProblems").innerHTML = (R.problems || []).map(p => `<p class="prob">${esc(p)}</p>`).join("");
+  const nPicked = (R.picked || []).length;
+  $("#resMore").hidden = nPicked <= 5;
+  $("#resMore").textContent = $("#resultPanel").classList.contains("all") ? "Show fewer" : `Show all ${nPicked}`;
   $("#resPicked").innerHTML = (R.picked || []).map(r => {
     const [k, l] = OUT[r.outcome] || ["idle", r.outcome];
     return `<li><div><div class="role"><a href="${esc(r.url)}" target="_blank">${esc(r.title)}</a></div><div class="meta">${esc(r.company)}${r.fit != null ? `, fit ${esc(r.fit)}` : ""}</div>
@@ -900,8 +1038,11 @@ function renderTracker() {
     <ul class="apps" style="margin:0 0 8px">${F.map(e => `<li><div><div class="role"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a></div>
       <div class="meta">${esc(e.company)} · sent ${esc(fmtDay(e.applied_at))} · due ${esc(e.follow_up)}</div></div>
       <div style="display:flex;gap:6px;align-items:start"><button class="btn" data-fu="done" data-k="${esc(e.key)}">Done</button>
-      <button class="btn quiet" data-fu="snooze" data-k="${esc(e.key)}">In a week</button></div></li>`).join("")}</ul>` : "";
+      <button class="btn quiet" data-fu="snooze" data-k="${esc(e.key)}">In a week</button></div></li>`).join("")}</ul>`
+    + (F.length > 3 ? `<button class="btn" id="fuMore" style="margin:0 0 12px">${$("#followups").classList.contains("all") ? "Show fewer" : `Show all ${F.length}`}</button>` : "") : "";
   $("#xlsxBtn").hidden = A.excel === false;
+  $("#appsCount").hidden = !F.length; $("#appsCount").textContent = F.length;
+  $("#appsCount").title = `${F.length} follow-up${F.length === 1 ? "" : "s"} due`;
   const q = $("#tsearch").value.trim().toLowerCase();
   let rows = A.entries.filter(e => !q || `${e.company} ${e.title} ${e.location} ${e.source}`.toLowerCase().includes(q));
   const k = tSort.key;
@@ -945,10 +1086,10 @@ document.addEventListener("click", async e => {
 });
 async function refreshHandover() {
   try { const h = await (await fetch("/api/handover")).json();
-    $("#hoSum").textContent = h.name ? `Handover note (${h.name.replace(/^Handover_|\.md$/g, "")})` : "Handover note";
-    $("#hoText").textContent = h.text || "None yet."; } catch {}
+    $("#hvSum").textContent = h.name ? `Handover note (${h.name.replace(/^Handover_|\.md$/g, "")})` : "Handover note";
+    $("#hvText").textContent = h.text || "None yet."; } catch {}
 }
-$("#hoWrite").addEventListener("click", async () => { const r = await post("/api/handover"); toast(r.ok ? "Handover written" : "Couldn't write it"); refreshHandover(); });
+$("#hvWrite").addEventListener("click", async () => { const r = await post("/api/handover"); toast(r.ok ? "Handover written" : "Couldn't write it"); refreshHandover(); });
 refreshHandover();
 
 let OK = {waiting: []};
@@ -998,6 +1139,12 @@ async function refreshFormats() {
 }
 refreshFormats(); setInterval(refreshFormats, 60000);
 
+$("#needsList").addEventListener("click", e => { const w = e.target.closest(".why"); if (w && !e.target.closest("a,button")) w.classList.toggle("full"); });
+$("#resMore").addEventListener("click", () => { $("#resultPanel").classList.toggle("all"); renderResult(); });
+$("#stepsToggle").addEventListener("click", e => { const t = $(".track").classList.toggle("steps-open");
+  e.target.setAttribute("aria-expanded", String(t)); e.target.textContent = t ? "Hide the steps" : "Run one step"; });
+document.addEventListener("click", e => { if (e.target.id === "fuMore") { $("#followups").classList.toggle("all"); renderTracker(); } });
+$("#needsMore").addEventListener("click", () => { $("#needsPanel").classList.toggle("all"); renderNeeds(); });
 async function refreshApplied() { try { A = await (await fetch("/api/applied")).json(); renderTracker(); } catch {} }
 document.addEventListener("input", e => { if (e.target.id === "tsearch") renderTracker(); });
 document.addEventListener("click", e => {
@@ -1312,6 +1459,39 @@ if (location.hash === "#handoff") setTimeout(() => $("#handoff").scrollIntoView(
 if (location.hash === "#codes") setTimeout(() => $("#codes").scrollIntoView({behavior: "smooth"}), 600);
 setInterval(refreshProgress, 2000);
 setInterval(() => { if (S && S.running) pollLog(); }, 1500);
+
+// ---- tabs: Home, Top list, Applications, Activity, Settings
+function showTab(name, focus) {
+  if (!$(`[data-pane="${name}"]`)) name = "home";
+  $$("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  $$("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== name);
+  try { localStorage.setItem("jh-tab", name); } catch {}
+  if (focus) window.scrollTo({top: 0});
+}
+function tabForHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const el = id && document.getElementById(id);
+  const pane = el && el.closest("[data-pane]");
+  if (pane) { showTab(pane.dataset.pane); setTimeout(() => el.scrollIntoView({block: "start"}), 50); return true; }
+  return false;
+}
+$$("[data-tab]").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab, true)));
+$(".tabs").addEventListener("keydown", e => {
+  if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const t = $$("[data-tab]"), i = t.findIndex(b => b.getAttribute("aria-selected") === "true");
+  const n = t[(i + (e.key === "ArrowRight" ? 1 : -1) + t.length) % t.length]; showTab(n.dataset.tab); n.focus();
+});
+window.addEventListener("hashchange", tabForHash);
+if (!tabForHash()) { let t = "home"; try { t = localStorage.getItem("jh-tab") || "home"; } catch {} showTab(t); }
+
+// ---- Day / Night / Auto (saved in this browser, shared by every Job Hunter page)
+function setTheme(v, save) {
+  if (v === "light" || v === "dark") document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+  if (save) { try { v === "auto" ? localStorage.removeItem("jh-theme") : localStorage.setItem("jh-theme", v); } catch (e) {} }
+  document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeSet === (v || "auto"))));
+}
+document.querySelectorAll("[data-theme-set]").forEach(b => b.addEventListener("click", () => setTheme(b.dataset.themeSet, true)));
+setTheme(document.documentElement.dataset.theme || "auto");
 </script>
 </body>
 </html>

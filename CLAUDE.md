@@ -44,6 +44,7 @@ automatically, and shows everything in a local web dashboard. Nothing runs in th
 | setup_profile.py + setup.html | The setup questionnaire (dashboard → `/setup`, this computer only): `FIELDS` drives the page, `save()` writes answers.toml + config.toml (only what changed), resume upload into the skill, `--bank` builds the master bank with Claude Code |
 | me.py | Who the applicant is for prompts: name, work authorization, `about()` (`[profile] about` or built from answers.toml) |
 | tomledit.py | Sets values in TOML text keeping comments, order and `[[rule]]` arrays |
+| glass.py | The shared look for simple pages (morning report, phone sign-in): glass tokens, light/dark, the Day / Auto / Night switch |
 | platforms.py | macOS / Windows differences: the `claude` command path, opening files and Chrome, Task Scheduler |
 | formats.py | Resume formats Jake's / Trevor / Amazon: a trial of the first `trial_runs` resumes, then the best by interviews or average ATS; adds a `FORMAT:` line to the tailoring prompt |
 | progress.py / live.py | Live run state + activity feed / live browser frames and per-job replay |
@@ -88,5 +89,8 @@ automatically, and shows everything in a local web dashboard. Nothing runs in th
 - New settings go in config.toml with a comment, and on the dashboard if the applicant would change them.
 - Long steps report progress with `progress.event(...)` / `progress.current(...)` so the dashboard shows them.
 - Keep the dashboard calm and plain-English; errors say what happened and what to do.
+- Look: Apple "Liquid Glass" (frosted translucent panels over a soft colour field, capsule controls, Apple system colours, indigo accent),
+  light and dark plus the Day / Auto / Night switch (localStorage `jh-theme`) on every page. The dashboard is five tabs (Home, Top list,
+  Applications, Activity, Settings); only things that need the applicant sit above them. Long lists show a few items with "Show all".
 - Commit with a short, clear message after tests pass. Push with `git push` when the applicant asks.
 - New here? Follow SETUP_FOR_CLAUDE.md first.

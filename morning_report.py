@@ -150,26 +150,27 @@ def main():
     sections = ""
     for name, rows in [("Need you (optional)", needs), ("Not eligible", blocked), ("Skipped", skipped), ("Tailoring failed", failed)]:
         if rows:
-            sections += f"<h2>{name} ({len(rows)})</h2><ul>{rows_html(rows)}</ul>"
+            sections += f"<section class='card'><h2>{name} ({len(rows)})</h2><ul>{rows_html(rows)}</ul></section>"
     if probs:
-        sections += "<h2>Problems</h2><ul class='prob'>" + "".join(f"<li>{e(p)}</li>" for p in probs) + "</ul>"
-    page = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(title)}</title><style>
-:root{{--bg:#fbfaf7;--fg:#1f1e1c;--mut:#6b6a66;--line:#e4e1d9;--acc:#0f6e56;--warn:#854f0b;color-scheme:light}}
-@media (prefers-color-scheme: dark){{:root{{--bg:#1c1b19;--fg:#ece9e1;--mut:#a3a19a;--line:#3a3934;--acc:#5dcaa5;--warn:#fac775;color-scheme:dark}}}}
-body{{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
-main{{max-width:880px;margin:0 auto;padding:40px 24px}}h1{{font-size:28px;margin:0 0 6px}}h2{{font-size:18px;margin:32px 0 8px}}
-.sum{{color:var(--mut)}}.big{{font-size:44px;font-weight:600;color:var(--acc);margin:18px 0 4px}}
-table{{width:100%;border-collapse:collapse;font-size:15px}}td{{padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}}td:first-child{{white-space:nowrap}}
-a{{color:var(--acc)}}.why{{color:var(--mut);font-size:14px}}.prob li{{color:var(--warn)}}.wrap{{overflow-x:auto}}
-</style></head><body><main>
-<h1>Good morning</h1><div class="sum">{now:%A, %B %d} · since {since:%b %d, %I:%M %p}</div>
-<div class="big">{len(sub)} applied</div>
-<div class="sum">{len(needs)} need you (optional) · {len(blocked)} not eligible · {len(skipped)} skipped · {scanned} postings scanned, {new_jobs} new matches</div>
-{"<h2>Applied</h2><div class='wrap'><table>" + applied + "</table></div>" if sub else "<p>No applications were sent since the last report.</p>"}
-{sections}
-<p class="sum" style="margin-top:36px">Every answer sent is in reports/applications_summary.md · full history in reports/applications_log.csv</p>
-</main></body></html>"""
+        sections += "<section class='card'><h2>Problems</h2><ul class='prob'>" + "".join(f"<li>{e(p)}</li>" for p in probs) + "</ul></section>"
+    import glass
+    css = """main{max-width:900px;margin:0 auto;padding:36px 20px 60px}h1{font-size:30px;font-weight:700;margin:0 0 4px}
+h2{font-size:19px;font-weight:600;margin:0 0 10px}.sum{color:var(--mut);font-size:15px}
+.big{font-size:46px;font-weight:700;letter-spacing:-.02em;margin:14px 0 2px;background:linear-gradient(120deg,var(--accent),var(--accent-2));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
+tr:first-child td{border-top:0}td:first-child{white-space:nowrap}.why{color:var(--mut);font-size:14px}.prob li{color:var(--warn)}
+.wrap{overflow-x:auto}ul{margin:0;padding-left:20px}li{margin:6px 0}"""
+    applied_html = (f"<section class='card'><h2>Applied</h2><div class='wrap'><table>{applied}</table></div></section>" if sub
+                    else "<section class='card'><p style='margin:0'>No applications were sent since the last report.</p></section>")
+    body = (f"<main><div class='top'><h1>Good morning</h1>{glass.TOGGLE}</div>"
+            f"<div class='sum'>{now:%A, %B %d} · since {since:%b %d, %I:%M %p}</div>"
+            f"<div class='big'>{len(sub)} applied</div>"
+            f"<div class='sum' style='margin-bottom:22px'>{len(needs)} need you (optional) · {len(blocked)} not eligible · {len(skipped)} skipped · "
+            f"{scanned} postings scanned, {new_jobs} new matches</div>{applied_html}{sections}"
+            "<p class='sum' style='margin-top:30px'>Every answer sent is in reports/applications_summary.md · full history in "
+            "reports/applications_log.csv</p></main>")
+    page = glass.page(e(title), body, css)
 
     OUT.mkdir(parents=True, exist_ok=True)
     out_html = OUT / f"report_{now:%Y-%m-%d}.html"

@@ -2,12 +2,21 @@
 <meta charset="utf-8">
 <title>Job Hunter settings</title>
 <style>
-  body { font: 15px -apple-system, system-ui, sans-serif; max-width: 520px; margin: 32px auto; padding: 0 16px; color: #1d1d1f; }
+  :root { --ink: #1d1d1f; --mute: rgba(60,60,67,.66); --line: rgba(60,60,67,.16); --card: rgba(255,255,255,.72); --accent: #5856d6; --accent-2: #30b0c7;
+    --field-a: #e9ecff; --field-b: #dff6f7; --field-d: #f3f4f8; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f5f5f7; --mute: rgba(235,235,245,.62); --line: rgba(255,255,255,.1); --card: rgba(44,44,54,.6);
+    --accent: #7d7aff; --accent-2: #5ac8f5; --field-a: #1b1840; --field-b: #0c2a33; --field-d: #0d0e14; color-scheme: dark; } }
+  html { min-height: 100%; background: radial-gradient(60vw 45vh at 0% 0%, var(--field-a), transparent 70%), radial-gradient(50vw 40vh at 100% 10%, var(--field-b), transparent 70%), var(--field-d); background-attachment: fixed; }
+  body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 36px 16px;
+    color: var(--ink); -webkit-font-smoothing: antialiased; }
+  h1 { font: 700 28px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+  h1::before { content: ""; width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(140deg, var(--accent), var(--accent-2)); }
   label { display: block; font-weight: 600; margin: 18px 0 6px; }
-  input { width: 100%; box-sizing: border-box; font: 14px ui-monospace, Menlo, monospace; padding: 8px 10px; border: 1px solid #c8c8cc; border-radius: 8px; }
-  button { margin-top: 16px; font: inherit; padding: 8px 14px; border-radius: 8px; border: 0; background: #1d4ed8; color: #fff; cursor: pointer; }
-  small, #msg { color: #6e6e73; display: block; margin-top: 6px; }
-  @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #f2f2f7; } input { background: #2c2c2e; color: #f2f2f7; border-color: #48484a; } small, #msg { color: #a1a1a6; } }
+  input { width: 100%; box-sizing: border-box; font: 14px ui-monospace, "SF Mono", Menlo, monospace; padding: 9px 12px; border: 1px solid var(--line);
+    border-radius: 12px; background: var(--card); color: var(--ink); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  button { margin-top: 18px; font: inherit; font-weight: 600; padding: 9px 20px; border-radius: 999px; border: 0; color: #fff; cursor: pointer;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent)); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent); }
+  small, #msg { color: var(--mute); display: block; margin-top: 6px; }
 </style>
 <h1>Job Hunter</h1>
 <p>The extension fills applications with the answers and resumes Job Hunter keeps on this Mac. You check the form and press Submit yourself.</p>

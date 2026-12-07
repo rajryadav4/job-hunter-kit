@@ -1,0 +1,175 @@
+%-------------------------
+% Resume in LaTeX — Template Pro
+% Jake's Resume look (Jake Gutierrez, MIT License, based on sb2nov/resume): the same font, sizes, margins, header,
+% entry layout and macros, unchanged. What differs is the content structure, from six US resume prompts (Dec. 2026):
+%   Professional Summary  three lines, 45-65 words: identity + strongest verified metric + top JD skills + employer need
+%   Skills                two lines, "Core Competencies" and "Technical Skills & Tools", items separated by vertical bars
+%   Work Experience       WHR bullets: What I Did + How I Did It + Results Achieved, 1-2 lines, strong verb first
+%   Projects              clear title | stack; bullets cover the objective, my own contribution and verified results
+% plus a ranked keyword plan and a line-by-line audit with an overall score (both in notes.md). See SKILL.md
+% "Template Pro format rules". Compiles on Overleaf with pdfLaTeX (default compiler).
+%------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{needspace}
+\input{glyphtounicode}
+
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+% Ensure that generated pdf is machine readable/ATS parsable
+\pdfgentounicode=1
+
+%-------------------------
+% Custom commands
+% \resumeSection keeps a heading together with at least ~5 lines of its content.
+\newcommand{\resumeSection}[1]{\needspace{5\baselineskip}\section{#1}}
+
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+% Needspace keeps an entry's heading with its first bullets.
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\needspace{4\baselineskip}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \textit{\small#1} & \textit{\small #2} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \needspace{3\baselineskip}\item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+\begin{document}
+
+%----------HEADING (fixed; no photo, date of birth or marital status: US convention)----------
+% Header city: the applicant's city, or the one the bank's applicant rules pick for the job location
+\begin{center}
+    \textbf{\Huge \scshape %%FULL NAME%%} \\ \vspace{1pt}
+    \small %%CITY, ST%% $|$ %%PHONE%% $|$ \href{mailto:%%EMAIL%%}{\underline{%%EMAIL%%}} $|$
+    \href{https://%%LINKEDIN, e.g. linkedin.com/in/name%%}{\underline{%%LINKEDIN%%}} $|$
+    \href{https://%%GITHUB, e.g. github.com/name%%}{\underline{%%GITHUB%%}}
+\end{center}
+
+
+%-----------PROFESSIONAL SUMMARY (three lines, 45-65 words; tailor every time)-----------
+% 1) identity + specialization (+ years if any)  2) strongest achievement with a verified metric
+% 3) the most important JD skills  4) tie to the employer's business need. No cliches, no unsupported claims.
+\resumeSection{Professional Summary}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     %%SUMMARY%%
+    }}
+ \end{itemize}
+ \vspace{-12pt}
+
+
+%-----------EDUCATION (fixed; coursework may be reordered toward the JD)-----------
+\resumeSection{Education}
+  \resumeSubHeadingListStart
+    % FIXED: filled once at setup from the bank's Education section (most recent degree first). Month + year dates.
+    \resumeSubheading
+      {%%SCHOOL%%}{%%SCHOOL CITY, ST%%}
+      {%%DEGREE AND MAJOR%%}{%%Expected Mon YYYY%%}
+      \resumeItemListStart
+        \resumeItem{\textbf{Relevant Coursework:} %%COURSES, most JD-relevant first%%}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+
+%-----------WORK EXPERIENCE (WHR bullets: What I Did + How I Did It + Results Achieved)-----------
+% Strong action verb first; business impact over routine duties; only verified bank metrics; JD keywords; 1-2 lines.
+\resumeSection{Work Experience}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {%%COMPANY%%}{%%City, ST%%}
+      {%%Job title%%}{%%Mon. YYYY -- Mon. YYYY%%}
+      \resumeItemListStart
+        \resumeItem{%%WHR BULLET: what you did + how you did it + the result%%}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+
+%-----------PROJECTS (clear title | stack; objective, my contribution, verified results)-----------
+\resumeSection{Projects}
+    \resumeSubHeadingListStart
+      \resumeProjectHeading
+          {\textbf{%%PROJECT NAME%%} $|$ \emph{%%Stack, JD keywords first%%}}{%%Date or course%%}
+          \resumeItemListStart
+            \resumeItem{%%Objective: the problem it solves%%}
+            \resumeItem{%%My contribution: what I built, with the JD's tools%%}
+            \resumeItem{%%Results: a verified metric or a shipped deliverable%%}
+          \resumeItemListEnd
+    \resumeSubHeadingListEnd
+
+
+%-----------SKILLS (two lines; JD terms first; items separated by vertical bars)-----------
+\resumeSection{Skills}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Core Competencies}{: %%competency $|$ competency $|$ ...%%} \\
+     \textbf{Technical Skills \& Tools}{: %%tool $|$ tool $|$ ...%%}
+    }}
+ \end{itemize}
+
+
+%-----------CERTIFICATIONS / LEADERSHIP (from the bank, as space allows)-----------
+
+
+\end{document}

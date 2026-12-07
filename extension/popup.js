@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 let tabId = null;
-const BUILD = 11;  // must match background.js
+const BUILD = 12;  // must match background.js
 $("settings").onclick = e => { e.preventDefault(); chrome.runtime.openOptionsPage(); };
 const RELOAD = "The extension was updated but Chrome is still running the old version. Open chrome://extensions and click the " +
   "reload arrow on Job Hunter, then reload this page and try again.";
@@ -35,6 +35,10 @@ const SENT = `<p class="mute">Check everything on the page, then press the site'
 function result(r) {
   if (r.error) return show(`<p class="bad">${esc(r.error)}</p><button id="again">Try again</button>`), bind();
   if (r.job && r.job.title) $("title").textContent = r.job.company ? `${r.job.title} @ ${r.job.company}` : r.job.title;
+  if (r.blocked && r.old) return show(`<p class="bad">Not filled: ${esc(r.blocked)}.</p>
+    <p>Everything else about this job passes your rules. Still want it? Job Hunter tailors your resume (if it isn't made yet)
+       and fills the form; it's marked as your choice, and the automatic runs keep skipping old postings.</p>
+    <button class="primary" id="anyway">Apply anyway</button>`), bind(r);
   if (r.blocked) return show(`<p class="bad">Not filled: ${esc(r.blocked)}.</p>`);
   if (r.waiting) return show((r.preparing ? `<p>${spinner}<b>Tailoring your resume and cover letter</b> for ${esc(r.preparing.job || "this job")}
       (usually 5–10 minutes).</p>` : `<p class="ok"><b>Your tailored resume and cover letter are ready.</b></p>`)
@@ -59,8 +63,14 @@ function result(r) {
   bind();
 }
 
-function bind() {
+function bind(r) {
   if ($("again")) $("again").onclick = go;
+  if ($("anyway")) $("anyway").onclick = async e => {
+    await allowHere();
+    steps = [];
+    show(`<ul id="steps" style="list-style:none;padding-left:0"><li>${spinner}Applying anyway…</li></ul>`);
+    result(await send({cmd: "allowOld", folder: r && r.job && r.job.folder}));
+  };
   if ($("claude")) $("claude").onclick = async () => {
     $("claude").disabled = true; $("claude").innerHTML = spinner + "Claude is answering… (up to a minute)";
     const r = await send({cmd: "claude"});

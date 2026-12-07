@@ -222,3 +222,20 @@ ok(formats.prompt_line(APPS / "x") == "", "choose = claude: the skill picks, no 
 set_section("resume_formats", 'choose = "trevor"\ntrial_runs = 10')
 ok("FORMAT: Trevor (your choice" in formats.prompt_line(APPS / "x") and "use Trevor instead" not in formats.prompt_line(APPS / "x"),
    "a fixed format is always named")
+# co-ops and NUworks jobs: the MSCS co-op template, whatever `choose` says
+coop = {"title": "Software Engineer Co-op", "company": "Acme", "url": "https://boards.greenhouse.io/acme/jobs/1"}
+nuworks = {"title": "Data Analyst", "company": "Acme", "url": "https://school-csm.symplicity.com/students/app/jobs/detail/9"}
+intern = {"title": "Software Engineering Intern", "company": "Acme", "url": "https://jobs.lever.co/acme/2"}
+ok("FORMAT: MSCS (co-op job)" in formats.prompt_line(APPS / "c1", job=coop), "a co-op gets the MSCS template")
+ok("FORMAT: MSCS (NUworks job)" in formats.prompt_line(APPS / "c2", job=nuworks), "a NUworks job gets the MSCS template")
+ok(all(formats.is_coop({"title": t}) for t in ("Data Co-Op (Spring 2027)", "ML Coop", "Co-operative Education: Backend")),
+   "co-op spellings count")
+ok(not formats.is_coop({"title": "Cooperative Robotics Intern"}) and not formats.is_coop(intern),
+   "ordinary internships (and 'cooperative' robotics) don't")
+ok("FORMAT: Trevor (your choice" in formats.prompt_line(APPS / "c3", job=intern), "an internship keeps the normal choice")
+set_section("resume_formats", 'choose = "trevor"\ntrial_runs = 10\ncoop_format = "none"')
+ok("FORMAT: Trevor" in formats.prompt_line(APPS / "c4", job=coop), "coop_format = none: co-ops follow `choose`")
+set_section("resume_formats", 'choose = "auto"\ntrial_runs = 10')
+ok(formats.settings()["coop_format"] == "mscs" and "mscs" not in formats.settings()["formats"],
+   "default: MSCS for co-ops, and it is not part of the format trial")
+ok(formats.key("MSCS (co-op job)") == "mscs", "notes and manifests naming MSCS are read back")

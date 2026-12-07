@@ -1,7 +1,7 @@
 // Talks to Job Hunter on this Mac (the dashboard, 127.0.0.1) with your key, and runs a fill on the tab you're on.
 // It never presses Submit: you check the form and send it yourself.
 const SERVER = "http://127.0.0.1:8787";
-const BUILD = 11;  // the popup checks it: Chrome keeps running the old background until the extension is reloaded
+const BUILD = 12;  // the popup checks it: Chrome keeps running the old background until the extension is reloaded
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // What it's doing right now, shown step by step in the popup
 const step = (tabId, text) => chrome.runtime.sendMessage({cmd: "step", tabId, text}).catch(() => {});
@@ -116,7 +116,7 @@ async function runPending(tabId) {  // the form may be here now
       await chrome.storage.session.set({[`prep${tabId}`]: true});
       return chrome.tabs.sendMessage(tabId, {cmd: "wait", state: st}, {frameId: 0}).catch(() => {});
     }
-    if (st.state !== "ready") return note(tabId, `<b>Job Hunter didn't fill this one:</b> ${st.why || st.state}`, "bad");
+    if (st.state !== "ready") return note(tabId, `<b>Job Hunter didn't fill this one:</b> ${st.why || st.state}${ANYWAY(st)}`, "bad");
     folder = st.folder;
   }
   const r = await fill(tabId, folder, true);
@@ -129,11 +129,12 @@ async function runPending(tabId) {  // the form may be here now
   }
   await chrome.storage.session.remove(pendKey(tabId));
   chrome.action.setBadgeText({tabId, text: ""});
-  if (r.error || r.blocked) return note(tabId, `<b>Job Hunter didn't fill this one:</b> ${r.error || r.blocked}`, "bad");
+  if (r.error || r.blocked) return note(tabId, `<b>Job Hunter didn't fill this one:</b> ${r.error || r.blocked}${ANYWAY(r)}`, "bad");
   note(tabId, `<b>Filled ${r.filled.length} fields</b>${r.attached.length ? `, attached ${r.attached.join(", ")}` : ""}.<br>` +
        `<span style="color:#6e6e73">Check everything, then press the site's Submit (or Next) yourself. On a form with more pages, ` +
        `click the Job Hunter icon again on each one.</span>`, "ok");
 }
+const ANYWAY = r => r.old ? "<br><span style=\"color:#6e6e73\">Only its age stops it: click the Job Hunter icon to apply anyway.</span>" : "";
 const note = (tabId, html, kind) => chrome.tabs.sendMessage(tabId, {cmd: "note", html, kind}, {frameId: 0}).catch(() => {});
 
 chrome.tabs.onUpdated.addListener(async (tabId, info) => {  // the site's Apply took this tab to the form page
@@ -151,7 +152,16 @@ async function started(tabId, st) {
     await chrome.tabs.sendMessage(tabId, {cmd: "wait", state: st}, {frameId: 0}).catch(() => {});
     return {preparing: st};
   }
-  return {blocked: st.why || "it doesn't pass your rules", job: st.job ? {title: st.job, company: ""} : null};
+  return {blocked: st.why || "it doesn't pass your rules", old: !!st.old, job: st.job ? {title: st.job, company: ""} : null};
+}
+
+// "Apply anyway" in the popup: your tap lifts the age rule for this one job (all your other rules stay), then it
+// carries on as usual: tailors if needed and fills. Submit is still yours.
+async function allowOld(tabId, folder) {
+  const tab = await chrome.tabs.get(tabId);
+  const pend = await pending(tabId);
+  await api("/api/ext/allow_old", {url: (pend && pend.prepUrl) || tab.url, folder: folder || null});
+  return apply(tabId);
 }
 
 async function prepStatus(tabId) {  // asked every 15 s by the bar on the page while the resume is tailored
@@ -197,7 +207,7 @@ async function fill(tabId, folder, check = false) {
   if (!count) {  // the job's description page, not its form
     step(tabId, "No application form on this page yet: finding the job");
     const p = await api("/api/ext/plan", {url: tab.url, folder, frames: []});
-    return {noform: true, job: p.job, blocked: p.blocked};
+    return {noform: true, job: p.job, blocked: p.blocked, old: !!p.old};
   }
   const n = frames.reduce((k, fr) => k + fr.fields.length, 0);
   step(tabId, `Found ${n} field${n === 1 ? "" : "s"}. Finding this job's tailored resume and checking your rules (eligible, not sent before, not too old)`);
@@ -205,7 +215,7 @@ async function fill(tabId, folder, check = false) {
   let plan = await api("/api/ext/plan", {url: tab.url, folder, frames, page, check});
   if (!plan.job) return {nojob: true};
   if (plan.mismatch) return {mismatch: true, job: plan.job};
-  if (plan.blocked) return {job: plan.job, blocked: plan.blocked};
+  if (plan.blocked) return {job: plan.job, blocked: plan.blocked, old: !!plan.old};
   folder = plan.job.folder;
   step(tabId, `Job: ${plan.job.title} @ ${plan.job.company}`);
   if (count < 3 && !plan.frames.some(fr => fr.steps.length)) return {noform: true, job: plan.job};  // a search box, a newsletter
@@ -345,6 +355,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   const go = p => { p.then(reply, e => reply({error: e.message})); return true; };
   if (m.cmd === "apply") { chrome.action.setBadgeText({tabId: m.tabId, text: ""}); return go(apply(m.tabId)); }
   if (m.cmd === "quick") return go(quick(m.tabId));
+  if (m.cmd === "allowOld") return go(allowOld(m.tabId, m.folder));
   if (m.cmd === "base") return go(chrome.storage.local.get("base").then(x => ({name: x.base ? x.base.name : ""})));
   if (m.cmd === "prepStatus" && sender.tab) return go(prepStatus(sender.tab.id));
   if (m.cmd === "formAppeared" && sender.tab) return go(runPending(sender.tab.id).then(() => ({})));

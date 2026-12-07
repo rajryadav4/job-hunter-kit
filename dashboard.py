@@ -55,17 +55,19 @@ TASKS = {  # button -> command (run from the project folder)
     "listapply": [PY, "shortlist.py", "--watch", "--apply"],  # + N: the next N on your top list, now
     "approved": [PY, "apply.py", "--approved", "--watch"],    # batch approval: the ones you approved, sent now
     "bank": [PY, "setup_profile.py", "--bank"],               # setup: your master resume bank, from your resume
+    "careerops": [PY, "careerops.py", "--search"],            # + --everywhere --days N: search with career-ops
 }
 TASK_NAMES = {"everything": "Run everything", "find": "Find jobs", "tailor": "Tailor resumes",
               "apply": "Apply", "report": "Make report", "finish": "Finish applying", "import": "Apply to your jobs",
               "refresh": "Refresh the top list", "listapply": "Apply from the top list",
-              "approved": "Send the approved applications", "bank": "Build your master resume bank"}
+              "approved": "Send the approved applications", "bank": "Build your master resume bank",
+              "careerops": "Search with career-ops"}
 
 # Settings the page can change: (section, key, kind, allowed)
 SETTINGS = {
     "auto_apply.mode": ("auto_apply", "mode", "choice", ["off", "dry-run", "submit"]),
     "search.top_n_to_tailor": ("search", "top_n_to_tailor", "int", (1, 20)),
-    "auto_apply.max_submits_per_day": ("auto_apply", "max_submits_per_day", "int", (1, 50)),
+    "auto_apply.max_submits_per_day": ("auto_apply", "max_submits_per_day", "int", (1, 80)),
     "search.min_fit_to_apply": ("search", "min_fit_to_apply", "int", (0, 10)),
     "search.min_ats_to_apply": ("search", "min_ats_to_apply", "int", (0, 100)),
     "profile.tailor_model": ("profile", "tailor_model", "choice", ["opus", "sonnet"]),
@@ -84,6 +86,8 @@ SETTINGS = {
     "list.times": ("list", "times", "times", None),
     "list.rate_model": ("list", "rate_model", "choice", ["sonnet", "haiku", "opus"]),
     "list.prepare_ahead": ("list", "prepare_ahead", "bool", None),
+    "watch.on_new": ("watch", "on_new", "choice", ["prepare", "list", "notify"]),
+    "watch.max_prepare": ("watch", "max_prepare", "int", (0, 10)),
     "assistant.model": ("assistant", "model", "choice", ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"]),
     "assistant.max_steps_per_job": ("assistant", "max_steps_per_job", "int", (3, 30)),
     "notify.mac": ("notify", "mac", "bool", None),
@@ -97,7 +101,8 @@ SETTINGS = {
     "tracker.follow_up_days": ("tracker", "follow_up_days", "int", (0, 30)),
     "tracker.excel": ("tracker", "excel", "bool", None),
     "tracker.handover": ("tracker", "handover", "bool", None),
-    "resume_formats.choose": ("resume_formats", "choose", "choice", ["auto", "claude", "jake", "trevor", "amazon"]),
+    "resume_formats.choose": ("resume_formats", "choose", "choice", ["auto", "claude", "jake", "trevor", "amazon", "mscs"]),
+    "resume_formats.coop_format": ("resume_formats", "coop_format", "choice", ["mscs", "jake", "trevor", "amazon", "none"]),
     "resume_formats.trial_runs": ("resume_formats", "trial_runs", "int", (0, 30)),
 }
 REMOTE = {"srv": None, "ip": None}  # the listener on the Tailscale address
@@ -152,7 +157,12 @@ def schedule_info():
         wake = m.group(1) if m else ""
     except Exception:
         pass
-    return {"on": bool(night), "night": night, "morning": morning, "wake": wake}
+    lst = None  # the top list's schedule replaces the nightly run: say so instead of "off"
+    if hour_min("com.jobhunter.list-apply"):
+        import shortlist
+        st = shortlist.settings()
+        lst = {"times": st["times"], "refresh": st["refresh_at"]}
+    return {"on": bool(night), "night": night, "morning": morning, "wake": wake, "list": lst}
 
 
 def latest(pattern):
@@ -523,11 +533,15 @@ def schedule(action, night=1, morning=7):
 
 
 def tailscale_ip():
-    """This Mac's Tailscale address (100.64.0.0/10), or None when Tailscale isn't connected."""
-    try:
-        out = subprocess.run(["ifconfig"], capture_output=True, text=True, timeout=5).stdout
-    except Exception:
-        return None
+    """This computer's Tailscale address (100.64.0.0/10), or None when Tailscale isn't connected. A Linux server has
+    no ifconfig by default: ask tailscale itself, then `ip`."""
+    out = ""
+    for cmd in (["tailscale", "ip", "-4"], ["ip", "-4", "addr"], ["ifconfig"]):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+            out += "\n" + re.sub(r"^(100\.)", r"inet \1", r.stdout, flags=re.M) if cmd[0] == "tailscale" else "\n" + r.stdout
+        except Exception:
+            continue
     for ip in re.findall(r"inet (100\.\d+\.\d+\.\d+)", out):
         if 64 <= int(ip.split(".")[1]) <= 127:
             return ip
@@ -577,6 +591,91 @@ def on_battery():
         return False
 
 
+QUEUE_LOCK = threading.Lock()
+
+
+def run_queue():
+    """Apply to the next batch from the apply queue when nothing else is running (headless, like an apply time:
+    anything that needs you goes to Needs you). Called after each Apply tap and every half minute."""
+    import webapp
+    if not QUEUE_LOCK.acquire(blocking=False):
+        return
+    try:
+        with lock:
+            busy = state["proc"] is not None and state["proc"].poll() is None
+        if busy or progress.is_active() or not webapp.queue():
+            return
+        batch, practice = webapp.take_batch()
+        if batch:
+            # your own Apply taps: tried even if they break your usual rules (fetch_jobs.hard_stop still applies);
+            # a format chosen in a job's details rides along in the request file
+            req = ROOT / "data" / "import" / f"queue-{datetime.now():%Y%m%d-%H%M%S}.json"
+            req.parent.mkdir(parents=True, exist_ok=True)
+            req.write_text(json.dumps({"links": [x["url"] for x in batch],
+                                       "formats": {x["url"]: x["format"] for x in batch if x.get("format")}}))
+            ok, msg = start_task("import", ["--request", str(req), "--anyway"] + (["--practice"] if practice else []))
+            if not ok:  # something started meanwhile: put them back
+                webapp.enqueue(batch, practice)
+    except Exception as e:
+        print(f"apply queue: {e}")
+    finally:
+        QUEUE_LOCK.release()
+
+
+ACTIONS_STATE = ROOT / "data" / "ntfy_actions.json"
+
+
+def handle_action(body):
+    """One request from a phone alert's button: queue its jobs (signature checked first). Returns a reply, or ''."""
+    import webapp
+    act = notify.parse_action(body)
+    if not act:
+        return ""
+    queued, waiting = webapp.apply_from_phone(act[1])
+    threading.Thread(target=run_queue, daemon=True).start()
+    msg = (f"{queued} job(s) added to the apply queue ({waiting} waiting). Job Hunter applies in the background; anything "
+           "that needs you shows up under Needs you." if queued else "Those jobs are already in the apply queue, or gone.")
+    notify.send("Applying from your phone", msg, path="/#activity")
+    return msg
+
+
+def actions_loop():
+    """Phone buttons in new-job alerts ("Apply to these") reach this Mac through ntfy, without Tailscale: listen on the
+    action topic (JH_NTFY_TOPIC + "-do") and handle each signed request once ([notify] phone_actions)."""
+    while True:
+        try:
+            on = notify.cfg().get("phone_actions", True) and notify.action_topic() and notify.env("JH_DASHBOARD_KEY")
+        except Exception:
+            on = False
+        if not on or os.environ.get("JH_NO_NETWORK") == "1":
+            time.sleep(300)
+            continue
+        try:
+            st = json.loads(ACTIONS_STATE.read_text())
+        except Exception:
+            st = {}
+        try:
+            url = f"{notify.server()}/{notify.action_topic()}/json?since={st.get('last_id') or '15m'}"
+            with urllib.request.urlopen(url, timeout=120, context=notify.ssl_context()) as r:  # ntfy keeps it open
+                for raw in r:
+                    ev = json.loads(raw or b"{}")
+                    if ev.get("event") != "message":
+                        continue
+                    st["last_id"] = ev.get("id")
+                    ACTIONS_STATE.parent.mkdir(exist_ok=True)
+                    ACTIONS_STATE.write_text(json.dumps(st))
+                    handle_action(ev.get("message", ""))
+        except Exception as e:
+            print(f"phone buttons: {e}")
+            time.sleep(30)
+
+
+def queue_loop():
+    while True:
+        time.sleep(30)
+        run_queue()
+
+
 def awake_loop():
     """Keep the Mac from idle-sleeping on battery while [remote] stay_awake_on_battery is on (plugged in it never
     idle-sleeps anyway). caffeinate stops by itself if the dashboard stops."""
@@ -584,7 +683,7 @@ def awake_loop():
         try:
             want = bool(config().get("remote", {}).get("stay_awake_on_battery", False))
             running = AWAKE["proc"] is not None and AWAKE["proc"].poll() is None
-            if want and not running:
+            if want and not running and sys.platform == "darwin":  # a server never sleeps: nothing to do there
                 AWAKE["proc"] = subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(os.getpid())])
             elif not want and running:
                 AWAKE["proc"].terminate()
@@ -658,6 +757,91 @@ class H(BaseHTTPRequestHandler):
                                   "</section></main>"), "text/html")
         return False
 
+    def app_get(self, u):
+        """GET /api/app/...: data for the main screens (webapp.py)."""
+        import webapp
+        q = parse_qs(u.query)
+        try:
+            if u.path == "/api/app/jobs":
+                return self.send(200, webapp.jobs_feed())
+            if u.path == "/api/app/resumes":
+                return self.send(200, webapp.resumes())
+            if u.path == "/api/app/diff":
+                return self.send(200, webapp.resume_diff(q.get("folder", [""])[0], q.get("base", [None])[0]))
+            if u.path == "/api/app/pipeline":
+                m = q.get("months", ["6"])[0]
+                return self.send(200, webapp.pipeline(int(m) if m.isdigit() else 6))
+            if u.path == "/api/app/tracker.csv":
+                data = webapp.export_tracker_csv().encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/csv; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="job-hunter-tracker-{datetime.now():%Y-%m-%d}.csv"')
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            if u.path == "/api/app/inbox":
+                return self.send(200, {"messages": webapp.inbox(), "categories": [c for c, _ in webapp.CATEGORIES] + ["Other"]})
+            if u.path == "/api/app/companies":
+                return self.send(200, {"companies": webapp.companies()})
+            if u.path == "/api/app/autoapply":
+                return self.send(200, webapp.auto_apply())
+            if u.path == "/api/app/queue":
+                return self.send(200, {"queue": webapp.queue()})
+            if u.path == "/api/app/careerops":
+                return self.send(200, webapp.careerops())
+            if u.path == "/api/app/job":  # the job details panel
+                d = webapp.job_detail(q.get("id", [""])[0])
+                return self.send(200, d) if d else self.send(404, {"error": "That job isn't in your matches any more"})
+            if u.path == "/api/app/saved":
+                return self.send(200, webapp.saved_jobs())
+            if u.path == "/api/app/new":  # the New jobs tab: the last 6 hours, or what the slider says (1 to 24)
+                h = q.get("hours", [""])[0]
+                return self.send(200, webapp.new_jobs(float(h) if h.replace(".", "", 1).isdigit() else None))
+            if u.path == "/api/app/applying":  # the Dashboard's Currently applying panel
+                return self.send(200, webapp.applying())
+            if u.path == "/api/app/h1b":  # the employer's H-1B filing history (career-ops' local DOL index)
+                import careerops
+                return self.send(200, careerops.h1b(q.get("company", [""])[0][:200]))
+        except ValueError as e:
+            return self.send(400, {"error": str(e)})
+        return self.send(404, {"error": "not found"})
+
+    def app_post(self, u, body):
+        """POST /api/app/...: actions from the main screens."""
+        import webapp
+        try:
+            if u == "/api/app/jobs/save":
+                return self.send(200, {"ok": webapp.save_job(str(body.get("id", "")), bool(body.get("saved", True)))})
+            if u == "/api/app/jobs/pass":
+                return self.send(200, {"ok": webapp.pass_job(str(body.get("id", "")))})
+            if u == "/api/app/jobs/apply":  # tap Apply as often as you like: the jobs wait in the apply queue
+                items = body.get("items") or [{"url": x} for x in (body.get("links") or [body.get("url", "")])]
+                added, waiting = webapp.enqueue(items[:50], bool(body.get("practice")))
+                if not added and not waiting:
+                    return self.send(400, {"ok": False, "message": "Paste a job link that starts with http"})
+                threading.Thread(target=run_queue, daemon=True).start()
+                return self.send(200, {"ok": True, "message": f"Added to the apply queue ({waiting} waiting): it applies "
+                                       "in the background, one batch at a time" if added else
+                                       f"Already in the apply queue ({waiting} waiting)"})
+            if u == "/api/app/queue/remove":
+                webapp.unqueue(body.get("url") or None)
+                return self.send(200, {"ok": True})
+            if u == "/api/app/tracker/add":
+                webapp.add_application(body.get("company"), body.get("title"), body.get("url", ""), body.get("date", ""),
+                                       body.get("status", "Applied"))
+                return self.send(200, {"ok": True, "message": "Added to your tracker"})
+            if u == "/api/app/inbox/paste":
+                m = webapp.paste_email(body.get("text", ""), bool(body.get("apply_status", True)))
+                return self.send(200, {"ok": True, "message": m})
+            if u == "/api/app/inbox/delete":
+                return self.send(200, {"ok": webapp.delete_email(str(body.get("id", "")))})
+            if u == "/api/app/outreach":
+                return self.send(200, {"ok": True, **webapp.outreach(str(body.get("company", "")), str(body.get("title", "")))})
+        except ValueError as e:
+            return self.send(400, {"ok": False, "message": str(e)})
+        return self.send(404, {"error": "not found"})
+
     def do_GET(self):
         u = urlparse(self.path)
         if u.path == "/icon.png":  # not private; the home-screen icon
@@ -681,8 +865,16 @@ class H(BaseHTTPRequestHandler):
             vals = SP.current()
             return self.send(200, {"steps": SP.STEPS, "fields": SP.FIELDS, "values": vals, "status": SP.status(),
                                    "missing": SP.missing(vals)})
-        if u.path == "/":
-            return self.send(200, (ROOT / "dashboard.html").read_text(), "text/html")
+        if u.path == "/":  # every screen: Dashboard ... Profile, Activity and Settings
+            return self.send(200, (ROOT / "app.html").read_text(), "text/html")
+        if u.path == "/classic":  # the old page's address (bookmarks, the home-screen app): its screens are in app.html now
+            self.send_response(302)
+            self.send_header("Location", "/#activity")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if u.path.startswith("/api/app/"):
+            return self.app_get(u)
         if u.path == "/manifest.webmanifest":
             return self.send(200, json.dumps(manifest(env_get("JH_DASHBOARD_KEY") if self.remote else "")),
                              "application/manifest+json")
@@ -701,8 +893,9 @@ class H(BaseHTTPRequestHandler):
             except Exception:
                 src = {}
             n, sent, left = shortlist.quota()
+            import watch
             return self.send(200, {"list": lst, "sources": src, "on": shortlist.installed(), "settings": shortlist.settings(),
-                                   "today": {"next": n, "sent": sent, "left": left}})
+                                   "today": {"next": n, "sent": sent, "left": left}, "watch": watch.status()})
         if u.path == "/api/learned":  # answers learned from the applications you finished yourself
             import memory
             return self.send(200, [{k: e.get(k) for k in ("key", "q", "a", "company", "at", "specific", "corrected")}
@@ -823,6 +1016,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, X.suggest(body.get("folder"), body.get("questions") or []))
             if u.path == "/api/ext/prepare":
                 return self.send(200, X.prepare(body.get("url", ""), body.get("title", ""), body.get("text", "")))
+            if u.path == "/api/ext/allow_old":
+                return self.send(200, X.allow_old(body.get("url", ""), body.get("folder")))
             if u.path == "/api/ext/quick":
                 return self.send(200, X.quick(body.get("url", ""), body.get("title", ""), body.get("frames") or [],
                                               bool(body.get("uploaded"))))
@@ -871,8 +1066,19 @@ class H(BaseHTTPRequestHandler):
             f = d / f"{datetime.now():%Y%m%d-%H%M%S}-{name}"
             f.write_bytes(self.rfile.read(n))
             return self.send(200, {"ok": True, "file": str(f.relative_to(ROOT)), "name": name})
+        if urlparse(self.path).path == "/api/app/tracker/import":  # a tracker CSV (Tsenta's export), sent as the raw file
+            if n > 5_000_000:
+                return self.send(400, {"ok": False, "message": "That file is over 5 MB"})
+            import webapp
+            try:
+                added, skipped = webapp.import_tracker_csv(self.rfile.read(n))
+            except Exception as e:
+                return self.send(400, {"ok": False, "message": f"Couldn't read that CSV ({type(e).__name__}: {str(e)[:120]})"})
+            return self.send(200, {"ok": True, "message": f"Added {added} application(s); {skipped} were already in your tracker"})
         body = json.loads(self.rfile.read(n) or b"{}")
         u = urlparse(self.path).path
+        if u.startswith("/api/app/"):
+            return self.app_post(u, body)
         if u == "/api/run":
             name = body.get("task")
             if name not in TASKS:
@@ -885,6 +1091,12 @@ class H(BaseHTTPRequestHandler):
                 args = [f for f in (body.get("folders") or []) if f in waiting | retry]
                 if (not waiting and not args) or (body.get("folders") and not args):
                     return self.send(400, {"ok": False, "message": "Nothing is waiting for you"})
+            if name == "careerops":  # Find jobs: career-ops' list of companies, or every company (slow)
+                try:
+                    days = max(1, min(30, int(body.get("days", 7))))
+                except (TypeError, ValueError):
+                    return self.send(400, {"ok": False, "message": "Posted in the last how many days? 1 to 30"})
+                args = ["--everywhere", "--days", str(days)] if body.get("everywhere") else []
             if name == "listapply":
                 try:
                     args = [str(max(1, min(80, int(body.get("count", 5)))))]
@@ -904,6 +1116,13 @@ class H(BaseHTTPRequestHandler):
             import shortlist
             try:
                 msg = shortlist.install() if body.get("on") else shortlist.remove()
+            except Exception as e:
+                return self.send(400, {"ok": False, "message": str(e)})
+            return self.send(200, {"ok": True, "message": msg})
+        if u == "/api/watch":  # new internship alerts on / off (the hourly check)
+            import watch
+            try:
+                msg = watch.install() if body.get("on") else watch.remove()
             except Exception as e:
                 return self.send(400, {"ok": False, "message": str(e)})
             return self.send(200, {"ok": True, "message": msg})
@@ -1167,6 +1386,8 @@ def main():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
     threading.Thread(target=remote_loop, daemon=True).start()
     threading.Thread(target=awake_loop, daemon=True).start()
+    threading.Thread(target=queue_loop, daemon=True).start()
+    threading.Thread(target=actions_loop, daemon=True).start()
     url = f"http://127.0.0.1:{PORT}"
     print(f"Job Hunter dashboard: {url}   (Ctrl+C to stop)")
     if "--no-browser" not in sys.argv:

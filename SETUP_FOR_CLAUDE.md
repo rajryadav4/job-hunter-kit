@@ -133,6 +133,11 @@ core skills count double when ranking jobs), and `[sources]` company boards if t
 - **Claude API key** (faster ratings and the helper for stuck forms): the dashboard's Claude helper panel; without
   one, Job Hunter uses their Claude Code login.
 - **Adzuna** (one more job source, free key at developer.adzuna.com): `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` in `.env`.
+- **career-ops** (searches thousands of company job boards; the dashboard's Find jobs and New jobs tabs): needs Node.js
+  22+ (`brew install node` / nodejs.org). In their home folder run `npx @santifer/career-ops init` (it clones into
+  `~/career-ops` and installs), then open `~/career-ops` in Claude Code and let it run its first-time setup from their
+  resume. In Job Hunter's `config.toml` set `[sources.careerops] enabled = true` (and `root` if it isn't `~/career-ops`).
+  The hourly new-job check (Step 8) then searches career-ops' company list every hour.
 
 ## Step 8 — Dashboard in the background and the schedule (ask first)
 

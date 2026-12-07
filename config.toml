@@ -97,14 +97,26 @@ rate_model = "sonnet"       # Claude model for rating: sonnet | haiku (cheapest)
 rate_max = 300              # rate at most this many new matches per refresh (newest first)
 # Jobs found only on a job board (Adzuna...) whose company form Job Hunter couldn't find: Adzuna's pages turn away
 # automated browsers, so these usually end up in Needs you. false keeps them out of the list.
-board_only = false
+board_only = true
 # Resumes for the next apply time are tailored ahead (after the refresh and after each apply time), so an apply time
 # mostly just submits. Strong matches (rated fast_model_from_fit or better) use the faster model; 0 = always
 # [profile] tailor_model.
 prepare_ahead = true
-prepare_at_once = 2
+prepare_at_once = 3
 fast_model_from_fit = 8
 fast_model = "sonnet"
+
+[watch]
+# New internship alerts (watch.py): every every_minutes the quick sources (the GitHub lists, Adzuna's last day) are
+# checked for postings never seen before; ones posted within fresh_hours are rated by Claude, and each one rated at
+# least [list] min_fit is sent to your phone. Off until you turn it on (dashboard: Top list -> New internship alerts,
+# or `python watch.py --install`). on_new: "prepare" = tailor the resume now and wait for your Approve (Waiting for
+# your OK) | "list" = add to your top list, sent at the next apply time | "notify" = the alert only
+on_new = "prepare"
+every_minutes = 60
+fresh_hours = 48           # "new" means posted within this many hours
+max_prepare = 3            # at most this many resumes tailored per check
+new_tab_hours = 6          # the New jobs tab: jobs posted (or, without a posting time, first found) this recently
 
 [auto_apply]
 # Fully automatic applying, run by run.sh after tailoring (python apply.py --auto).
@@ -160,6 +172,10 @@ phone = false               # alerts on your phone (ntfy)
 ntfy_server = "https://ntfy.sh"   # or your own ntfy server
 progress_every = 5         # during a run, alert after every N applications sent (0 = only the end-of-run summary)
 morning_report = true      # send the morning report: every application sent, with the resume used
+# New-job alerts come once per search, only when it found something new and good enough, with each job's place, pay,
+# sponsorship, age and score. Their "Apply to these" button works away from home (no Tailscale): the dashboard on
+# this Mac listens for it through ntfy (a request signed with your dashboard key), as long as the Mac is awake.
+phone_actions = true
 
 [remote]
 # Open the dashboard from your phone, anywhere, over Tailscale (a private network of your own devices; install the
@@ -200,12 +216,19 @@ defense_contractors = ["Lockheed Martin", "Raytheon", "RTX", "Northrop Grumman",
 # no summary, XYZ bullets; from Amazon's Oct 2026 resume guide).
 # choose: "auto" = the first trial_runs resumes rotate the three formats, then the best-ranked one is used for every
 #         resume (ranked by interviews once each format has min_replies replies, until then by average ATS score) |
-#         "claude" = the skill picks per job | "jake" | "trevor" | "amazon" = always that one.
+#         "claude" = the skill picks per job | "jake" | "pro" | "trevor" | "amazon" = always that one.
+# "pro" = Template Pro: Jake's look with a professional summary, Core Competencies | Technical Skills & Tools and WHR bullets.
+# Your own Apply taps on the dashboard always let the skill pick the best format for that job; Apply from a job's
+# details asks you which format to use.
 # A posting that asks for a one-page resume never gets Jake's.
 choose = "auto"
 trial_runs = 10
 min_replies = 5
 formats = ["jake", "trevor", "amazon"]
+# Co-op and NUworks jobs (co-op in the title, or a school-csm.symplicity.com link) use this format whatever
+# `choose` says: "mscs" = a school's MSCS co-op template (one page, Times, Available line) | "jake" | "trevor" |
+# "amazon" | "none" = co-ops follow `choose` like every other job.
+coop_format = "none"
 
 [profile]
 # Your contact details, EEO answers, work authorization etc. live in answers.toml (the setup questionnaire).
@@ -282,7 +305,18 @@ results_per_page = 50
 searches = ["software engineer intern", "software engineering intern", "software developer intern",
             "machine learning intern", "ai engineer intern", "data engineer intern", "data science intern",
             "cloud engineer intern", "backend intern", "co-op software", "co-op engineer",
-            "solutions architect intern", "ml engineer intern"]
+            "solutions architect intern", "ml engineer intern",
+            "data analyst intern", "machine learning engineer intern"]  # the last two: Demo Project's searches
+
+[sources.careerops]
+# career-ops (github.com/career-ops-hq/career-ops): searches company job boards, its own list of companies or every
+# company on the application systems below. Job Hunter reads what it found (its data/pipeline.md) and puts each job
+# through the usual checks and rating. Search from the dashboard's Find jobs tab (needs Node.js).
+enabled = false             # every top-list refresh also reads what career-ops found
+root = "~/career-ops"      # where career-ops is installed
+ats = "greenhouse,lever,ashby"  # "Search every company" checks these (Workday and iCIMS need accounts: skipped anyway)
+hourly = true              # the hourly new-job check (watch.py) also searches career-ops' list of companies
+everywhere_every_hours = 24  # ...and every company on the systems above this often (about 15,000 boards: not hourly)
 
 [assistant]
 # Claude helper: takes over when an application gets stuck (no form, multi-page form, unanswered required

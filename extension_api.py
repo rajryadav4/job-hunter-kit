@@ -98,8 +98,10 @@ def context(f):
     return j, m, {**answers, "personal": {**answers["personal"], **addr}}, job_ctx, files
 
 
-def blocked(f, j, m):
-    """Why Job Hunter must not fill this one (your rules: never twice, never too old, never ineligible), or ""."""
+def blocked(f, j, m, ages=True):
+    """Why Job Hunter must not fill this one (your rules: never twice, never too old, never ineligible), or "".
+    ages=False: every rule but the posting's age (is "Apply anyway" possible?). A job you said to apply to anyway
+    (job.json "age_override", from your tap in the extension) skips the age rule; nothing else does."""
     c, _, _ = AA.cfg()
     if (f / "submitted.flag").exists():
         return "it's already recorded as sent"
@@ -109,7 +111,7 @@ def blocked(f, j, m):
     if m.get("eligibility") == "blocked":
         return f"not eligible: {m.get('eligibility_reason', '')}"
     age, max_days = ledger.age_days(j.get("posted")), float(c.get("search", {}).get("max_age_days", 5))
-    if age is not None and age > max_days:
+    if ages and age is not None and age > max_days and not j.get("age_override"):
         return f"posted {age:.0f} days ago (your limit is {max_days:.0f})"
     if not context(f)[4]["resume"]:
         return "there's no resume PDF for it yet"
@@ -157,7 +159,8 @@ def plan(url, name, frames, uploaded=False, page="", check=False):
     if check and not looks_like(f, url, page):  # filling by itself after a page change: only the same job's form
         return {"job": describe(f, j, m, url), "mismatch": True, "blocked": "", "frames": [], "todo": [], "unmatched": []}
     stop = blocked(f, j, m)
-    out = {"job": describe(f, j, m, url), "blocked": stop, "frames": [], "todo": [], "unmatched": [], "skipped": []}
+    out = {"job": describe(f, j, m, url), "blocked": stop, "old": bool(stop) and not blocked(f, j, m, ages=False),
+           "frames": [], "todo": [], "unmatched": [], "skipped": []}
     if stop:
         return out
     for fr in frames:
@@ -274,6 +277,7 @@ def prepare(url, title="", text=""):
     import fetch_jobs as F
     import import_jobs as I
     c = AA.cfg()[0]
+    old_ok = bool(cur and cur.get("old_ok"))  # you tapped "Apply anyway" on this posting
     j = I.resolve(url)
     if not j and title:  # not on a job board Job Hunter can read: this page is the posting
         j = F.job("Chrome", urlparse(url).netloc.removeprefix("www."), title, "", url, None, text)
@@ -283,13 +287,46 @@ def prepare(url, title="", text=""):
         j = clean_name(j)
     if not j:
         return _set_prep(url, state="failed", why="couldn't find a job posting on this page")
-    picked, skipped = I.prepare([j], yours(c), rank=False)
+    picked, skipped = I.prepare([dict(j)], any_age(yours(c)) if old_ok else yours(c), rank=False)
     label = f"{j.get('title', '')} @ {j.get('company', '')}"
     if not picked:
-        return _set_prep(url, state="blocked", job=label, why=skipped[0][1] if skipped else "it doesn't pass your rules")
+        old = bool(I.prepare([dict(j)], any_age(yours(c)), rank=False)[0])  # only its age stops it: you may apply anyway
+        return _set_prep(url, state="blocked", job=label, why=skipped[0][1] if skipped else "it doesn't pass your rules", old=old)
     j = picked[0]
+    if old_ok and ledger.age_days(j.get("posted")) is not None and \
+            ledger.age_days(j["posted"]) > float(c.get("search", {}).get("max_age_days", 5)):
+        j["age_override"] = datetime.now().isoformat(timespec="seconds")
     threading.Thread(target=_tailor, args=(url, j, label), daemon=True).start()
     return _set_prep(url, state="tailoring", job=label, why="")
+
+
+def any_age(c):
+    """Your rules without the posting-age limit: for a job you said to apply to anyway."""
+    return {**c, "search": {**c.get("search", {}), "max_age_days": float("inf")}}
+
+
+def allow_old(url, name=None):
+    """You tapped "Apply anyway" on a posting older than your max_age_days. Only the age rule is lifted, only for this
+    job, and only in Chrome where you press Submit yourself: never twice, eligibility and the rest still apply, and
+    unattended runs keep skipping it. name: the job's folder (its resume is made); else the page being tailored."""
+    import progress
+    if name:
+        f = folder(name)
+        j, m = json.loads((f / "job.json").read_text()), json.loads((f / "manifest.json").read_text())
+        why = blocked(f, j, m, ages=False)
+        if why:
+            raise ValueError(f"Job Hunter still can't fill this one: {why}")
+        j["age_override"] = datetime.now().isoformat(timespec="seconds")
+        (f / "job.json").write_text(json.dumps(j, indent=2))
+        label = f"{j.get('title', '')} @ {j.get('company', '')}"
+    else:
+        cur = _prep().get(_plain(url)) or {}
+        if not url or not cur.get("old"):
+            raise ValueError("Only a job stopped for its age can be applied to anyway")
+        _set_prep(url, state="", why="", old_ok=True)  # the next prepare() checks it again, without the age limit
+        label = cur.get("job", url)
+    progress.event("apply", f"{label}: older than your limit, applying anyway (your choice in Chrome)", level="warn")
+    return {"ok": True}
 
 
 def _tailor(url, j, label):

@@ -41,8 +41,17 @@ SUITES = [  # (file, how to count passes)
     ("test_review.py", None),
     ("test_responses.py", None),
     ("test_housekeeping.py", None),
+    ("test_webapp.py", None),
+    ("test_deploy.py", None),
     ("test_upgrade.py", None),
     ("test_setup.py", None),
+    ("test_watch.py", None),
+    ("test_careerops.py", None),
+    ("test_anyway.py", None),
+    ("test_ui.py", None),
+    ("test_newjobs.py", None),
+    ("test_alerts.py", None),
+    ("test_formatpick.py", None),
 ]
 
 
@@ -51,6 +60,8 @@ def make_sandbox():
     for p in ROOT.iterdir():
         if p.suffix in (".py", ".toml", ".html", ".sh") and p.name not in ("answers.toml", "answers.new.toml"):
             shutil.copy(p, tmp / p.name)
+    if (ROOT / "deploy").is_dir():
+        shutil.copytree(ROOT / "deploy", tmp / "deploy")
     shutil.copy(TESTS / "fixtures" / "answers.toml", tmp / "answers.toml")
     shutil.copy(TESTS / "fixtures" / "config.toml", tmp / "config.toml")  # default settings, not yours
     for d in ("data", "reports", "applications", "logs"):

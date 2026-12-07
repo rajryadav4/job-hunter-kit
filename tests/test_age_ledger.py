@@ -56,6 +56,42 @@ st = json.load(open("data/screened.json"))["stats"]
 ok(st.get("already_applied") == 1, "search counts it as already applied")
 shutil.rmtree("applications/tmpapp")
 
+# the same job under two employer names
+os.makedirs("applications/tmpapp2", exist_ok=True)
+ledger.record("applications/tmpapp2", {"company": "LinkedIn Job Wrapping", "title": "AI Engineering Intern",
+              "url": "https://job-boards.greenhouse.io/artefactlinkedin/jobs/8958074002"})
+ok(ledger.has_applied("Artefact North America", "AI Engineering Intern", "https://www.adzuna.com/details/5976765583") is not None
+   and ledger.in_index(ledger.index(), "Artefact North America", "AI Engineering Intern", "https://www.adzuna.com/details/5976765583"),
+   "the same job under another employer name ('artefact' in the board's link 'artefactlinkedin') = already applied")
+ok(ledger.has_applied("Acme North America", "AI Engineering Intern", "https://www.adzuna.com/details/7") is None
+   and not ledger.in_index(ledger.index(), "Acme North America", "AI Engineering Intern", "https://www.adzuna.com/details/7"),
+   "...but another company with the same title, sharing only words like 'North America', isn't")
+ok(ledger.same_employer("Generac", "https://www.adzuna.com/details/1", "Generac Power Systems", "https://www.adzuna.com/details/2")
+   and not ledger.same_employer("Data Systems Group", "", "Cloud Systems Inc", ""), "employer names compared by their distinctive words")
+shutil.rmtree("applications/tmpapp2")
+
+# CSV in Tsenta's tracker format: export what Job Hunter sent, import what Tsenta sent (never twice covers both)
+import csv as _csv
+from pathlib import Path
+before = len(ledger.load())
+Path("data/tsenta_in.csv").write_text(
+    "Company Name,Job Title,Status,Applied Date,Job URL,Notes,Job Description\n"
+    "Nasdaq,Intelligent Automation Intern,Applied,2026-12-04,https://nasdaq.wd1.myworkdayjobs.com/x/job/1,,JD text\n"
+    "Yazaki,\"Intern, IT Administration\",Rejected,2026-12-03,https://yazaki.example/job/2,,\n"
+    "Figma,Software Engineer Intern,Applied,2026-12-01,https://other.site/x,,\n", encoding="utf-8")
+added, skipped = ledger.import_csv("data/tsenta_in.csv")
+ok((added, skipped) == (2, 1) and len(ledger.load()) == before + 2, f"Tsenta's CSV: 2 new applications added, the one already there skipped ({added}, {skipped})")
+ya = ledger.has_applied("Yazaki", "Intern, IT Administration", "")
+ok(ya and ya["by"] == "tsenta" and ya.get("response") == "rejected" and ya["applied_at"].startswith("2026-12-03"),
+   "an imported application keeps its date, its Rejected status and who sent it")
+ok(ledger.has_applied("Nasdaq", "Intelligent Automation Intern", "https://nasdaq.wd1.myworkdayjobs.com/x/job/1") is not None,
+   "a job Tsenta applied to now counts as applied (never twice)")
+n = ledger.export_csv("data/jh_out.csv")
+rows = list(_csv.DictReader(open("data/jh_out.csv", newline="", encoding="utf-8")))
+ok(n == len(rows) == before and list(rows[0]) == ledger.CSV_COLUMNS and not any(r["Company Name"] == "Yazaki" for r in rows),
+   f"export: Tsenta's columns, Job Hunter's own applications only, nothing that came from Tsenta ({n})")
+ok(ledger.import_csv("data/tsenta_in.csv") == (0, 3), "importing the same CSV again adds nothing")
+
 # the same posting under two links and titles (Ashby ".../<id>" and ".../<id>/application?embed=true")
 AG = "https://jobs.ashbyhq.com/agzen/4cff4edd-3e9a-4ea1-8138-80c7241a2d3a"
 ok(ledger.posting_id(AG) == ledger.posting_id(AG + "/application?embed=true") == "ashby:4cff4edd-3e9a-4ea1-8138-80c7241a2d3a",

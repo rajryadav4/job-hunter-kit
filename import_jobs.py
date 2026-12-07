@@ -333,9 +333,12 @@ def row_jobs(rows):
 
 
 # ---------------------------------------------------------------- the same checks as the nightly search
-def prepare(jobs, cfg, rank):
+def prepare(jobs, cfg, rank, anyway=False):
     """(picked, skipped). skipped: [(job, reason)]. rank (a spreadsheet or tonight's list): also your nightly
-    title filters (intern / co-op, no senior titles) and only the best [selection] top_n."""
+    title filters (intern / co-op, no senior titles) and only the best [selection] top_n.
+    anyway (your own Apply tap on the dashboard): only the checks it never skips (never twice, account-wall sites,
+    U.S. citizenship / clearance / export control, fetch_jobs.hard_stop); age, place, sponsorship, degree and dates
+    don't hold it back."""
     s, sel = cfg["search"], cfg.get("selection", {})
     max_days = float(s.get("max_age_days", 5))
     applied = ledger.index()
@@ -352,19 +355,27 @@ def prepare(jobs, cfg, rank):
             skipped.append((j, f"starts {F.too_early(j['title'], s)}, before you're available")); continue
         if ledger.in_index(applied, j["company"], j["title"], j["url"]):
             skipped.append((j, "already applied")); continue
-        if rank and F.title_reason(j["title"], s):
+        if anyway and not rank:
+            why = F.hard_stop(j, cfg)
+            if why:
+                skipped.append((j, why)); continue
+            if not j.get("posted"):
+                j["posted"], j["posted_estimated"] = now, True
+            j["anyway"] = True
+        elif rank and F.title_reason(j["title"], s):
             skipped.append((j, F.title_reason(j["title"], s))); continue
-        if j.get("posted"):
-            age = ledger.age_days(j["posted"])
-            if age is not None and age > max_days:
-                skipped.append((j, f"posted {age:.0f} days ago (limit {max_days:.0f})")); continue
-        else:
-            j["posted"], j["posted_estimated"] = now, True
-        if not F.location_ok(F.place_text(j), s, allow_blank=True):
-            skipped.append((j, f"outside the U.S. ({j['location']})")); continue
-        why = F.screen(j, cfg)
-        if why:
-            skipped.append((j, why)); continue
+        if not j.get("anyway"):
+            if j.get("posted"):
+                age = ledger.age_days(j["posted"])
+                if age is not None and age > max_days:
+                    skipped.append((j, f"posted {age:.0f} days ago (limit {max_days:.0f})")); continue
+            else:
+                j["posted"], j["posted_estimated"] = now, True
+            if not F.location_ok(F.place_text(j), s, allow_blank=True):
+                skipped.append((j, f"outside the U.S. ({j['location']})")); continue
+            why = F.screen(j, cfg)
+            if why:
+                skipped.append((j, why)); continue
         blob = f"{j['title']} {j['description']}".lower()
         j["score"] = sum(3 for p in pats if p.search(j["title"].lower())) + sum(1 for p in pats if p.search(blob))
         j["fit_score"], j["matched_skills"] = F.profile_fit(j, sel)
@@ -723,6 +734,43 @@ def outcome(folder):
     return "ready", "resume ready, not sent yet"
 
 
+# reasons that won't change: the job leaves Browse jobs and your top list (a page that didn't load is not one of them)
+FOR_GOOD = {"Not open to your degree level", "U.S. citizenship required", "Security clearance",
+            "No sponsorship, CPT/OPT not mentioned", "Government employer", "Defense contractor",
+            "Needs an account (Workday, Taleo…)", "Location not clearly in the U.S.", "Too old",
+            "Starts before you're available", "Not an internship or co-op"}
+
+
+def format_for(job, chosen):
+    """The format you chose for this job's link ({link: format}), matched by link or by its posting id (reading a
+    posting can change its link), else ""."""
+    if not chosen:
+        return ""
+    for u in (job.get("url"), job.get("apply_url")):
+        if u in chosen:
+            return chosen[u]
+    pid = ledger.posting_id(job.get("url") or "") or ledger.posting_id(job.get("apply_url") or "")
+    return next((f for u, f in chosen.items() if pid and ledger.posting_id(u) == pid), "")
+
+
+def mark_pool(skipped, rows=()):
+    """Jobs this run found ineligible leave the match feed and the top list (pool entry "blocked" = why)."""
+    why = {j["url"]: w for j, w in skipped if explain(w)[0] in FOR_GOOD}
+    why.update({r["url"]: r["why"] for r in rows if r.get("outcome") == "blocked"})
+    if not why:
+        return 0
+    import shortlist
+    pool, n = shortlist.load(), 0
+    for e in pool.values():
+        w = why.get(e.get("url")) or why.get(e.get("apply_url"))
+        if w and not e.get("blocked"):
+            e["blocked"], n = w, n + 1
+    if n:
+        shortlist.save(pool)
+        shortlist.write_list(pool)
+    return n
+
+
 def write_result(source, total, picked, skipped, problems, folders, practice, goal=0):
     """The run's result in plain words for the dashboard (and the end-of-run alert). Returns the headline."""
     groups = {}
@@ -737,6 +785,10 @@ def write_result(source, total, picked, skipped, problems, folders, practice, go
              "folder": folders[j["id"]].name if folders.get(j["id"]) else "",
              **dict(zip(("outcome", "why"), outcome(folders.get(j["id"]))))} for j in picked]
     head = headline(rows, total, groups, practice, goal)
+    try:
+        mark_pool(skipped, rows)
+    except Exception as e:
+        print(f"Couldn't update your matches: {e}")
     RESULT.parent.mkdir(parents=True, exist_ok=True)
     RESULT.write_text(json.dumps({"time": datetime.now().isoformat(timespec="seconds"), "source": source,
                                   "headline": head, "picked": rows, "groups": groups, "problems": problems,
@@ -777,12 +829,15 @@ def current_result(r):
 
 def main(argv):
     watch, practice, nightly = "--watch" in argv, "--practice" in argv, "--nightly" in argv
-    args = [a for a in argv if a not in ("--watch", "--practice", "--nightly")]
+    anyway = "--anyway" in argv and not nightly  # your own Apply tap: try it even if it breaks your usual rules
+    args = [a for a in argv if a not in ("--watch", "--practice", "--nightly", "--anyway")]
     links, files = [], []
     plan = None
+    chosen_formats = {}
     if "--request" in args:  # from the dashboard: {"links": [...], "files": [...]} or {"plan": {...}}
         req = json.loads(Path(args[args.index("--request") + 1]).read_text())
         links, files, plan = req.get("links", []), req.get("files", []), req.get("plan")
+        chosen_formats = req.get("formats") or {}  # link -> resume format you chose in the job's details
     else:
         while args:
             a = args.pop(0)
@@ -810,11 +865,14 @@ def main(argv):
         jobs, problems, source, early = picked, [], "your request", []
     else:
         jobs, problems, from_sheet, early = gather(links, files, cfg)
+        for j in jobs:
+            if f := format_for(j, chosen_formats):
+                j["format"] = f
         n_sheets = len(files) + sum(1 for l in links if SHEET_RE.search(l))
         n_links = sum(1 for l in links if not SHEET_RE.search(l))
         source = ", ".join(x for x in [f"{n_sheets} spreadsheet{'s' if n_sheets > 1 else ''}" if n_sheets else "",
                                        f"{n_links} link{'s' if n_links > 1 else ''}" if n_links else ""] if x)
-        picked, skipped = prepare(jobs, cfg, rank=from_sheet or nightly)  # a list for tonight: best top_n
+        picked, skipped = prepare(jobs, cfg, rank=from_sheet or nightly, anyway=anyway)  # a list for tonight: best top_n
     for p in problems:
         progress.event("find", p, level="warn")
     skipped = early + skipped
@@ -859,6 +917,22 @@ def main(argv):
         by_job[j["id"]] = folder
         if (folder / "manifest.json").exists():  # already tailored: use that resume instead of tailoring again
             m = json.loads((folder / "manifest.json").read_text())
+            import formats
+            if (j.get("format") and formats.key(m.get("format")) != j["format"] and m.get("eligibility") != "blocked"
+                    and not (folder / "submitted.flag").exists()):  # you chose another format: a new resume in it
+                (folder / "manifest.json").rename(folder / f"manifest.{formats.key(m.get('format')) or 'old'}.json")
+                for flag in ("attempts.txt", "skipped.flag"):
+                    (folder / flag).unlink(missing_ok=True)
+                return tailor.main(jobs=[j])
+            if (j.get("anyway") and m.get("eligibility") == "blocked" and m.get("reason") != "the posting is closed"
+                    and not (folder / "submitted.flag").exists()):
+                jd = folder / "jd.txt"
+                full = {**j, "description": jd.read_text(errors="replace") if jd.is_file() else j.get("description", "")}
+                if not F.hard_stop(full, cfg):  # blocked for a rule your Apply tap skips: tailor it again, for you
+                    (folder / "manifest.json").rename(folder / "manifest.blocked.json")
+                    for flag in ("attempts.txt", "skipped.flag"):
+                        (folder / flag).unlink(missing_ok=True)
+                    return tailor.main(jobs=[j])
             return [folder] if m.get("eligibility") != "blocked" and not (folder / "submitted.flag").exists() else []
         return tailor.main(jobs=[j])
 
@@ -908,7 +982,9 @@ def main(argv):
                 progress.event("apply", f"{j['title']} @ {j['company']}: resume ready (apply mode is Wait, nothing sent)")
     else:
         # counting only automatic sends: one that needs you is left open in its tab and it moves on (no waiting)
-        auto_apply.run(only=OneByOne(), watch=watch and not auto_only, practice=practice)
+        runner = OneByOne()
+        runner.anyway = anyway  # auto_apply: your own tap skips the rules it skipped here
+        auto_apply.run(only=runner, watch=watch and not auto_only, practice=practice)
     if plan:  # the picks added on the way aren't "not in your top N" any more
         skipped = finder.left_out()
         total = len(picked) + len(skipped)

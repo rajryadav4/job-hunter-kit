@@ -39,7 +39,7 @@ from live import Live
 import assistant
 import memory
 from assistant import Helper, CALLS_THIS_RUN
-from fetch_jobs import ACCOUNT_WALL_RE as ACCOUNT_WALL, posting_place, screen
+from fetch_jobs import ACCOUNT_WALL_RE as ACCOUNT_WALL, hard_stop, posting_place, screen
 
 LIVE_REF = {"live": None}
 import progress
@@ -1096,6 +1096,7 @@ def run(only=None, watch=False, practice=False):
     apply mode, fit minimum and daily limit like the nightly run."""
     c, auto, prof = cfg()
     own = bool(only) and not getattr(only, "scheduled", False)  # jobs you picked yourself, or Finish
+    anyway = own and getattr(only, "anyway", False)  # your Apply tap: only the checks in fetch_jobs.hard_stop
     mode = "dry-run" if practice else "submit" if own else auto.get("mode", "off")
     code_minutes = int(auto.get("code_wait_minutes", 15))
     keep_open = mode == "submit" and auto.get("keep_open_when_stuck", True)  # park stuck ones, move on
@@ -1129,6 +1130,7 @@ def run(only=None, watch=False, practice=False):
                    and not (f / "skipped.flag").exists() and not (f / "needs_you.flag").exists()
                    and not (mode == "dry-run" and (f / "dryrun.flag").exists())]
         import approval
+        folders = approval.unheld(folders)  # new internships waiting for your Approve tap (watch.py) stay put
         if approval.batch(c) and mode == "submit":  # batch approval: only the ones you approved on the dashboard
             wait = [f for f in folders if not approval.is_approved(f)]
             folders = [f for f in folders if approval.is_approved(f)]
@@ -1295,8 +1297,9 @@ def run(only=None, watch=False, practice=False):
                 if m.get("eligibility") == "blocked":
                     (f / "skipped.flag").write_text("ineligible"); record(j, "not eligible", m.get("eligibility_reason", "")); continue
                 jd = f / "jd.txt"  # the whole posting the resume skill read: your rules once more (a list gives only a title)
-                why_not = screen({"title": "", "company": "", "location": "", "url": "", **j, "description": jd.read_text(errors="replace"),
-                                  "sponsorship": j.get("sponsorship", "")}, c) if jd.is_file() else ""
+                why_not = (hard_stop if anyway else screen)(
+                    {"title": "", "company": "", "location": "", "url": "", **j, "description": jd.read_text(errors="replace"),
+                     "sponsorship": j.get("sponsorship", "")}, c) if jd.is_file() else ""
                 link = j.get("apply_url") or j.get("url") or ""
                 if not why_not and link and not ACCOUNT_WALL.search(link) and not ledger.posting_id(link) \
                         and not re.search(r"greenhouse|lever\.co|ashbyhq", link, re.I):  # a short link: where does it lead?
@@ -1314,11 +1317,11 @@ def run(only=None, watch=False, practice=False):
                     record(j, "already applied", f"on {prev['applied_at'][:10]}"); continue
                 age = ledger.age_days(j.get("posted"))
                 max_days = float(c.get("search", {}).get("max_age_days", 5))
-                if age is not None and age > max_days:
+                if age is not None and age > max_days and not anyway:
                     (f / "skipped.flag").write_text(f"too old: posted {age:.0f} days ago")
                     record(j, "too old", f"posted {age:.0f} days ago (limit {max_days:.0f})"); continue
                 ats = m.get("ats_after")
-                if min_ats and isinstance(ats, (int, float)) and ats < min_ats:  # never sent with a weak resume
+                if min_ats and isinstance(ats, (int, float)) and ats < min_ats and not anyway:  # never sent with a weak resume
                     why = f"ATS {ats:g}% is below your {min_ats:g}% minimum"
                     (f / "skipped.flag").write_text(f"low ATS: {why}"); record(j, "low ATS", why); continue
                 if fit is not None and fit < min_fit and not own:  # jobs you picked yourself aren't held back by fit

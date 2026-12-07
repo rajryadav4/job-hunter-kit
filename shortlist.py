@@ -10,9 +10,11 @@ over the day's apply times. Nothing is searched again between refreshes, and pos
 leave the list on their own.
 
   python shortlist.py --refresh                  search, rate the new matches, rebuild the list
+  python shortlist.py --rate [N]                 rate the matches found but not rated yet (no search; N at most)
   python shortlist.py --slot                     an apply time (launchd): the next jobs on the list
   python shortlist.py --apply N [--watch] [--practice]   apply to the next N now (the dashboard)
   python shortlist.py --install | --remove       the daily schedule: refresh + apply times
+  python shortlist.py --install-search           the daily search only (no apply times): runs on wake if missed
   python shortlist.py --show                     print the list
 """
 import json
@@ -82,7 +84,9 @@ def top(pool=None, st=None):
     applied = ledger.index()
     out = []
     for e in pool.values():
-        if e.get("taken") or e.get("removed") or e.get("fit") is None or e["fit"] < st["min_fit"]:
+        if e.get("taken") or e.get("removed") or e.get("blocked") or e.get("fit") is None or e["fit"] < st["min_fit"]:
+            continue
+        if e.get("held"):  # a new internship the hourly check (watch.py) keeps for your own tap
             continue
         if e.get("board_only") and not st["board_only"]:  # only reachable through a job board's page (Adzuna)
             continue
@@ -94,7 +98,14 @@ def top(pool=None, st=None):
         out.append(e)
     proven = ledger.proven_sites() if st["proven_first"] else {}  # sites where an application went through by itself
     out.sort(key=lambda e: (ledger.on_proven_site(e, proven), e["fit"], e.get("posted") or ""), reverse=True)
-    return out[:st["size"]]
+    kept, seen = [], {}  # one job listed several times (a job board lists it once per city, or under two names): once
+    for e in out:
+        same = seen.setdefault(ledger.title_key(e["title"]), [])
+        if any(ledger.same_employer(e["company"], e["url"], c, u) for c, u in same):
+            continue
+        same.append((e["company"], e["url"]))
+        kept.append(e)
+    return kept[:st["size"]]
 
 
 def write_list(pool=None, st=None):
@@ -167,6 +178,9 @@ def _ask(prompt, st, c):
         try:
             r = subprocess.run([platforms.claude(), "-p", prompt, "--allowedTools", "Read", "--add-dir", str(skill),
                                 "--model", st["rate_model"]], cwd=ROOT, capture_output=True, text=True, timeout=600)
+            if r.returncode:  # e.g. "Failed to authenticate: OAuth session expired": say so instead of rating nothing
+                said = (r.stdout.strip() or r.stderr.strip() or f"exit code {r.returncode}").splitlines()[0]
+                return "", f"Claude Code didn't answer: {said}"
             return r.stdout, ""
         except subprocess.TimeoutExpired:
             return "", "Claude Code took too long"
@@ -248,9 +262,46 @@ def refresh():
         if (age is not None and age > st["max_age_days"]) or ledger.in_index(applied, e["company"], e["title"], e["url"]):
             del pool[k]
     save(pool)
+    lst = rate_unrated(pool, st, c)
+    unrated = sum(1 for e in pool.values() if e.get("fit") is None)
+    summary = (f"Top list: {len(lst)} job(s) rated {st['min_fit']:g}/10 or better ({len(added)} new matches today"
+               + (f", {unrated} not rated yet" if unrated else "") + ")")
+    progress.event("find", summary, level="ok" if lst else "warn")
+    progress.stage("find", "done", summary)
+    progress.current()
+    new_good = [pool[j["id"]] for j in added if j["id"] in pool and (pool[j["id"]].get("fit") or 0) >= st["min_fit"]]
+    notify.jobs_alert(new_good, hours_old=lambda e: (ledger.age_days(e.get("posted")) or 0) * 24,
+                      note=f"Today's search: {len(added)} new match(es), {len(lst)} on your top list.")  # nothing new: no alert
+    import housekeeping
+    housekeeping.daily()  # backups, old screenshots made smaller
+    if installed():  # apply times are on: the first one's resumes (search only: nothing to prepare)
+        prepare(st=st)
+    return lst
 
+
+def rate_only(limit=None):
+    """Rate the matches already found but not rated yet (no new search), then rebuild the list.
+    limit: how many at most (default [list] rate_max; 0 = all of them)."""
+    c, st = cfg(), settings()
+    progress.ensure_run("top list")
+    pool = load()
+    lst = rate_unrated(pool, st, c, limit)
+    unrated = sum(1 for e in pool.values() if e.get("fit") is None)
+    summary = (f"Top list: {len(lst)} job(s) rated {st['min_fit']:g}/10 or better"
+               + (f" ({unrated} not rated yet)" if unrated else ""))
+    progress.event("find", summary, level="ok" if lst else "warn")
+    progress.stage("find", "done", summary)
+    progress.current()
+    return lst
+
+
+def rate_unrated(pool, st, c, limit=None):
+    """Rate the pool's unrated matches (newest first, at most limit; default rate_max, 0 = all), save, rebuild the
+    list and return it."""
+    limit = st["rate_max"] if limit is None else limit
+    now = datetime.now().astimezone().isoformat(timespec="minutes")
     todo = sorted((e for e in pool.values() if e.get("fit") is None and not e.get("removed")),
-                  key=lambda e: e.get("posted") or "", reverse=True)[:st["rate_max"]]
+                  key=lambda e: e.get("posted") or "", reverse=True)[:limit or None]
     progress.stage("find", "running", "Rating the new matches against your resume")
     if todo and st["rate_with_claude"] and assistant.backend():
         progress.event("find", f"Reading and rating {len(todo)} new match(es) against your resume")
@@ -265,18 +316,7 @@ def refresh():
     elif todo:
         progress.event("find", f"{len(todo)} new match(es) not rated: no Claude available (add an API key, or log in "
                        "to Claude Code), so they can't join the list yet", level="warn")
-    lst = write_list(pool, st)
-    unrated = sum(1 for e in pool.values() if e.get("fit") is None)
-    summary = (f"Top list: {len(lst)} job(s) rated {st['min_fit']:g}/10 or better ({len(added)} new matches today"
-               + (f", {unrated} not rated yet" if unrated else "") + ")")
-    progress.event("find", summary, level="ok" if lst else "warn")
-    progress.stage("find", "done", summary)
-    progress.current()
-    notify.send("Top list", summary, path="/#listPanel")
-    import housekeeping
-    housekeeping.daily()  # backups, old screenshots made smaller
-    prepare(st=st)  # the first apply time's resumes
-    return lst
+    return write_list(pool, st)
 
 
 # ------------------------------------------------------------------------------------------------ applying
@@ -532,9 +572,12 @@ def install():
         platforms.win_install([(REFRESH_AGENT, ["shortlist.py", "--refresh"], [st["refresh_at"]]),
                                (APPLY_AGENT, ["shortlist.py", "--slot"], st["times"])])
         return f"Refresh at {st['refresh_at']}, apply at {', '.join(st['times'])} (Windows Task Scheduler)"
+    if platforms.LINUX:  # a server: systemd user timers
+        platforms.linux_install("list-refresh", "refresh", [st["refresh_at"]])
+        platforms.linux_install("list-apply", "slot", st["times"])
+        return f"Refresh at {st['refresh_at']}, apply at {', '.join(st['times'])} (server timers)"
     if not platforms.MAC:
-        raise RuntimeError("The schedule is set up for macOS and Windows; on Linux add these to crontab: "
-                           f"shortlist.py --refresh at {st['refresh_at']}, shortlist.py --slot at {', '.join(st['times'])}")
+        raise RuntimeError("The schedule is set up for macOS, Windows and Linux only")
     AGENTS.mkdir(parents=True, exist_ok=True)
     (ROOT / "logs").mkdir(exist_ok=True)
     uid = os.getuid()
@@ -550,11 +593,40 @@ def install():
     return f"Refresh at {st['refresh_at']}, apply at {', '.join(st['times'])}"
 
 
+def install_search():
+    """The daily search alone, at [list] refresh_at: search every site, rate the new matches, alert you. Nothing is
+    applied to (unlike install(), which also turns on the apply times). A Mac that was asleep or closed at that time
+    runs it once when it wakes up."""
+    st = settings()
+    if not re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d", st["refresh_at"]):
+        raise ValueError(f"'{st['refresh_at']}' isn't a time like 09:00")
+    import platforms
+    if platforms.WINDOWS:
+        platforms.win_install([(REFRESH_AGENT, ["shortlist.py", "--refresh"], [st["refresh_at"]])])
+    elif platforms.LINUX:
+        platforms.linux_install("list-refresh", "refresh", [st["refresh_at"]])
+    elif platforms.MAC:
+        AGENTS.mkdir(parents=True, exist_ok=True)
+        (ROOT / "logs").mkdir(exist_ok=True)
+        p = AGENTS / f"{REFRESH_AGENT}.plist"
+        p.write_text(plist(REFRESH_AGENT, ["refresh"], [st["refresh_at"]]))
+        _launchctl("bootout", f"gui/{os.getuid()}/{REFRESH_AGENT}")
+        if _launchctl("bootstrap", f"gui/{os.getuid()}", str(p)).returncode:
+            _launchctl("load", "-w", str(p))
+    else:
+        raise RuntimeError("The schedule is set up for macOS, Windows and Linux only")
+    return f"Daily search at {st['refresh_at']} (or when your computer wakes, if it was asleep then). Nothing is applied to."
+
+
 def remove():
     import platforms
     if platforms.WINDOWS:
         platforms.win_remove(REFRESH_AGENT)
         platforms.win_remove(APPLY_AGENT)
+        return "Apply times turned off"
+    if platforms.LINUX:
+        platforms.linux_remove("list-refresh")
+        platforms.linux_remove("list-apply")
         return "Apply times turned off"
     uid = os.getuid()
     for label in (REFRESH_AGENT, APPLY_AGENT):
@@ -567,6 +639,8 @@ def installed():
     import platforms
     if platforms.WINDOWS:
         return platforms.win_installed(APPLY_AGENT)
+    if platforms.LINUX:
+        return platforms.linux_installed("list-apply")
     return (AGENTS / f"{APPLY_AGENT}.plist").exists()
 
 
@@ -575,6 +649,12 @@ def main(argv):
     if "--refresh" in argv or "refresh" in argv:
         joined = progress.is_active()  # an apply time still going: add to its run, don't end it
         refresh()
+        if not joined:
+            progress.end_run("ok")
+    elif "--rate" in argv:  # rate what's already found, no new search: --rate [N] (0 or nothing = all)
+        i = argv.index("--rate") + 1
+        joined = progress.is_active()
+        rate_only(int(argv[i]) if i < len(argv) and argv[i].isdigit() else 0)
         if not joined:
             progress.end_run("ok")
     elif "--slot" in argv or "slot" in argv:
@@ -590,6 +670,8 @@ def main(argv):
         progress.ensure_run("top list")
         apply_next(n, watch=watch, practice=practice, scheduled=False)
         progress.end_run("ok")
+    elif "--install-search" in argv:  # the daily search only, no apply times
+        print(install_search())
     elif "--install" in argv:
         print(install())
     elif "--remove" in argv:

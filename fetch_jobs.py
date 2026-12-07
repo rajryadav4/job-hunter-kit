@@ -86,8 +86,15 @@ def to_dt(v):
 
 
 def strip_html(s: str) -> str:
-    s = re.sub(r"<br\s*/?>|</p>|<p>|</li>", "\n", s or "", flags=re.I)
-    return html.unescape(re.sub(r"<[^>]+>", "", s)).strip()
+    """Posting HTML -> plain text that keeps its shape: paragraphs and headings on their own lines, list items as
+    "• " bullets, at most one blank line in a row (the job details panel shows it like the posting)."""
+    s = re.sub(r"<li[^>]*>", "\n• ", s or "", flags=re.I)
+    s = re.sub(r"<h[1-6][^>]*>", "\n\n", s, flags=re.I)
+    s = re.sub(r"</li>", "", s, flags=re.I)
+    s = re.sub(r"<br\s*/?>|</p>|<p(\s[^>]*)?>|</h[1-6]>|</div>|</ul>|</ol>", "\n", s, flags=re.I)
+    s = html.unescape(re.sub(r"<[^>]+>", "", s))
+    s = re.sub(r"[ \t\xa0]+\n", "\n", s)
+    return re.sub(r"\n{3,}", "\n\n", s).strip()
 
 
 def job(source, company, title, location, url, posted=None, description="", apply_url=None, sponsorship=""):
@@ -100,7 +107,7 @@ def job(source, company, title, location, url, posted=None, description="", appl
         "url": url or "",
         "apply_url": apply_url or url or "",
         "posted": posted.isoformat() if posted else None,
-        "description": strip_html(description)[:6000],
+        "description": strip_html(description)[:15000],
     }
 
 
@@ -689,6 +696,40 @@ def _get_html(url):
         return r.read(1_500_000).decode("utf-8", errors="replace")
 
 
+# A posting's page saying it's gone (checked before a resume is tailored, so no tokens go to a closed job)
+CLOSED_RE = re.compile(r"no longer (available|accepting applications|open)|job (is )?not found|this job (has )?(expired|"
+                       r"closed|been filled)|position (has been|is) (filled|closed)|posting (has )?(closed|expired)|"
+                       r"job (posting )?(has been )?(removed|taken down)|isn'?t accepting applications", re.I)
+
+
+def posting_closed(j):
+    """True only when the posting is clearly gone (its application system says so, or its page does); False when it's
+    open or it can't tell (a site that turns away automated readers, no network)."""
+    if os.environ.get("JH_NO_NETWORK") == "1":
+        return False
+    import urllib.error
+    url = j.get("apply_url") or j.get("url") or ""
+    try:
+        m = re.search(r"greenhouse\.io/(?:embed/job_app\?for=)?([\w-]+)/jobs/(\d+)", url)
+        if m:
+            get_json(f"https://boards-api.greenhouse.io/v1/boards/{m.group(1)}/jobs/{m.group(2)}")
+            return False
+        m = re.search(r"jobs\.lever\.co/([\w-]+)/([0-9a-f-]{36})", url)
+        if m:
+            get_json(f"https://api.lever.co/v0/postings/{m.group(1)}/{m.group(2)}")
+            return False
+        m = re.search(r"jobs\.ashbyhq\.com/([\w.%-]+)/([0-9a-f-]{36})", url)
+        if m:
+            d = get_json(f"https://api.ashbyhq.com/posting-api/job-board/{m.group(1)}")
+            return not any(m.group(2) in (x.get("jobUrl") or "") + (x.get("id") or "") for x in d.get("jobs", []))
+        page = _get_html(url)
+        return bool(CLOSED_RE.search(strip_html(page)[:20000]))
+    except urllib.error.HTTPError as e:
+        return e.code in (404, 410)
+    except Exception:
+        return False
+
+
 POSTING_API_RE = re.compile(r"greenhouse\.io|lever\.co|ashbyhq\.com", re.I)
 
 
@@ -783,6 +824,12 @@ def direct_link(j, s):
     return {**j, "board_only": True}
 
 
+def src_careerops(c, s):
+    """What career-ops (github.com/career-ops-hq/career-ops) found: its company-board searches ([sources.careerops])."""
+    import careerops
+    return careerops.src(c, s)
+
+
 # Reading one company's board, whichever sources a search uses (tests and requests may search fewer).
 BOARD_READERS = {"greenhouse": src_greenhouse, "lever": src_lever, "ashby": src_ashby,
                  "smartrecruiters": src_smartrecruiters, "workable": src_workable, "rippling": src_rippling,
@@ -795,6 +842,7 @@ SOURCES = [
     ("remoteok", src_remoteok), ("remotive", src_remotive),
     ("arbeitnow", src_arbeitnow), ("jobicy", src_jobicy), ("himalayas", src_himalayas),
     ("themuse", src_themuse), ("hn_whos_hiring", src_hn), ("adzuna", src_adzuna),
+    ("careerops", src_careerops),
 ]
 
 
@@ -1059,6 +1107,80 @@ def screen(j, cfg) -> str:
     return ""
 
 
+def hard_stop(j, cfg=None) -> str:
+    """The checks an Apply tap of your own never skips (everything else in screen() is skipped for it): a site that
+    needs an account (Job Hunter never makes accounts), U.S. citizenship / U.S. person / permanent residency,
+    a security clearance, export-controlled work. Returns the reason, or ''."""
+    text = f"{j.get('title', '')} {j.get('company', '')} {j.get('description', '')}"
+    m = ACCOUNT_WALL_RE.search(f"{j.get('url', '')} {j.get('apply_url', '')}")
+    if m:
+        return f"account required to apply (\"{m.group(0)}\")"
+    if j.get("account_wall"):
+        return f"account required to apply (its career site runs on {j['account_wall']})"
+    m = NUCLEAR_RE.search(text)
+    if m:
+        return f"export-controlled work (\"{m.group(0)[:40]}\"): F-1 students usually can't be cleared"
+    if "citizenship" in (j.get("sponsorship") or "").lower():
+        return "U.S. citizenship required (listing)"
+    m = CITIZENSHIP_RE.search(text)
+    if m:
+        return f"U.S. citizenship / U.S. person required (\"{m.group(0)[:40]}\")"
+    m = SCREENING_RE.search(text)
+    if m:
+        return f"security screening / clearance (\"{m.group(0)[:40]}\")"
+    return ""
+
+
+SPONSOR_YES_RE = re.compile(
+    r"(will|can|does|do|is able to|are able to|happy to)\s+(offer|provide|support|sponsor)\w*\s+(\w+\s+){0,2}sponsorship|"
+    r"(visa|h-?1b|immigration) sponsorship (is |will be )?(available|offered|provided)|sponsorship (is )?available", re.I)
+UNPAID_RE = re.compile(r"\bunpaid\b|\bno (pay|compensation|salary|stipend)\b|\bvolunteer (position|role|internship)\b|"
+                       r"\bfor academic credit only\b|\bnot (a )?paid\b", re.I)
+PAID_RE = re.compile(r"\bpaid (internship|co-?op|position|role)\b|\bhourly (rate|pay|wage)\b|\bstipend\b|\bpay range\b|"
+                     r"\bcompensation\b|\bsalary\b|\$\s?\d", re.I)
+PAY_AMOUNT_RE = re.compile(r"\$\s?\d[\d,.]*\s?(?:k|K)?(?:\s?[-–]\s?\$?\s?\d[\d,.]*\s?(?:k|K)?)?(?:\s?USD)?"
+                           r"(?:\s?(?:/|per|an|a)\s?(?:hr|hour|yr|year))?")
+
+
+def work_facts(j) -> dict:
+    """What the posting says about CPT/OPT, visa sponsorship, U.S. citizenship and pay, in plain words, for the job
+    details and alerts. {"cpt_opt", "sponsorship", "citizenship", "pay", "citizens_only": bool}.
+    cpt_opt is the one that decides for an F-1 student: "Accepted" / "Not accepted" / "Unclear: ..." / "Not mentioned"."""
+    text = f"{j.get('title', '')} {j.get('description', '')}"
+    spon = (j.get("sponsorship") or "").lower()
+    cpt = bool(CPT_OK_RE.search(text))
+    if NO_CPT_RE.search(text):
+        sponsorship = "Doesn't accept CPT/OPT students"
+    elif NO_SPONSOR_RE.search(text) or "no sponsorship" in spon or "does not offer sponsorship" in spon:
+        sponsorship = "No visa sponsorship, but CPT/OPT students welcome" if cpt else "No visa sponsorship"
+    elif SPONSOR_YES_RE.search(text) or "offers sponsorship" in spon:
+        sponsorship = "Offers visa sponsorship"
+    elif cpt:
+        sponsorship = "CPT/OPT students welcome"
+    else:
+        sponsorship = "Not mentioned"
+    no_sponsor = bool(NO_SPONSOR_RE.search(text)) or "no sponsorship" in spon or "does not offer sponsorship" in spon
+    cpt_opt = ("Not accepted" if NO_CPT_RE.search(text) else "Accepted" if cpt
+               else "Unclear: says no sponsorship, CPT/OPT not mentioned" if no_sponsor else "Not mentioned")
+    citizens = "citizenship" in spon or bool(CITIZENSHIP_RE.search(text)) or bool(NUCLEAR_RE.search(text))
+    if citizens:
+        citizenship = "U.S. citizens / U.S. persons only"
+    elif SCREENING_RE.search(text):
+        citizenship = "Security clearance needed"
+        citizens = True
+    else:
+        citizenship = "No citizenship requirement mentioned"
+    if UNPAID_RE.search(text):
+        pay = "Unpaid"
+    elif m := PAY_AMOUNT_RE.search(j.get("description") or ""):
+        pay = f"Paid ({m.group(0).strip()})"
+    elif PAID_RE.search(text):
+        pay = "Paid (amount not listed)"
+    else:
+        pay = "Not mentioned"
+    return {"cpt_opt": cpt_opt, "sponsorship": sponsorship, "citizenship": citizenship, "pay": pay, "citizens_only": citizens}
+
+
 # Sites that turn away automated browsers or ask "are you human?": their applications end up in Needs you (rule 1)
 HUMAN_CHECK_RE = re.compile(r"smartrecruiters\.com|adzuna\.|bamboohr\.com", re.I)
 
@@ -1197,12 +1319,25 @@ def profile_fit(j, sel):
     return j["score"] + 2 * len(core) + len(extra) + min(role, 8) + tech, core + extra
 
 
-def main(cfg=None, pool=False):
+FAST_SOURCES = ("github", "adzuna", "careerops")  # quick to read: the hourly new-job check (watch.py) uses only these
+
+
+class _Quiet:
+    """progress, silenced: the hourly check runs beside an apply time without touching its run on the dashboard."""
+    def __getattr__(self, name):
+        return lambda *a, **k: None
+
+
+def main(cfg=None, pool=False, fast=False, only=None):
     """cfg: settings with a request's changes (import_jobs.py: "search for 1 data science internship in Boston"):
     [selection] top_n, focus_terms (roles or skills the job must mention) and focus_location.
     pool: return every eligible match, not just the top N (shortlist.py ranks them into your top list).
+    fast: the hourly new-job check (watch.py): only the quick sources (the GitHub lists, Adzuna's last day), only
+    postings never seen before, and quietly (no report, no run on the dashboard, no quiet-site counts).
+    only: just these sources ({"careerops"}: careerops.py's own search), with no report or source counts.
     Returns (picked, skipped) where skipped jobs carry skip_category / skip_reason."""
     cfg = cfg or tomllib.loads((ROOT / "config.toml").read_text())
+    P = _Quiet() if fast else progress
     s, src_cfg = cfg["search"], cfg.get("sources", {})
     DATA.mkdir(exist_ok=True)
     REPORTS.mkdir(exist_ok=True)
@@ -1213,24 +1348,30 @@ def main(cfg=None, pool=False):
     DISCOVERY.clear(); DISCOVERY.update(cfg.get("discovery", {}))
     boards_before = {a: len(v) for a, v in BOARDS.items()}
 
-    progress.ensure_run()
-    progress.stage("find", "running")
-    progress.event("find", "Searching job sources")
+    P.ensure_run()
+    P.stage("find", "running")
+    P.event("find", "Searching job sources")
     all_jobs, counts = [], {}
     for key, fn in SOURCES:
+        if only and key not in only:
+            continue  # a search of one source (careerops.py)
         c0 = src_cfg.get(key)
         # company application systems always run: boards discovered from the GitHub lists are checked too
         if key != "github" and key not in BOARD_PATTERNS and (
                 not c0 or (isinstance(c0, dict) and c0.get("enabled") is False)):
             continue  # turned off in config.toml
-        progress.current(step=f"Searching {key}")
+        if fast and key not in FAST_SOURCES:
+            continue  # the hourly check: only the quick sources
+        if fast and key == "adzuna" and isinstance(c0, dict):
+            src_cfg = {**src_cfg, "adzuna": {**c0, "max_days_old": 1, "pages_per_search": 1}}
+        P.current(step=f"Searching {key}")
         try:
             got = fn(src_cfg.get(key), s)
         except Exception as e:
             ERRORS.append(f"{key}: {e}")
             got = []
         if got:
-            progress.event("find", f"{key}: {len(got)} postings")
+            P.event("find", f"{key}: {len(got)} postings")
         c = src_cfg.get(key)
         if got or (c and not (isinstance(c, dict) and c.get("enabled") is False)):
             counts[key] = len(got)
@@ -1246,13 +1387,16 @@ def main(cfg=None, pool=False):
     first_seen = json.loads(fs_path.read_text()) if fs_path.exists() else {}
     applied = ledger.index()
     already_applied = 0
+    known = set(first_seen)
     for j in all_jobs:
         j["id"] = hashlib.sha1(j["url"].strip().lower().encode()).hexdigest()
-        first_seen.setdefault(j["id"], NOW.isoformat())
+        j["first_seen"] = first_seen.setdefault(j["id"], NOW.isoformat())
         if not j.get("posted"):
             j["posted"], j["posted_estimated"] = first_seen[j["id"]], True
     fs_cutoff = NOW - timedelta(days=30)
     fs_path.write_text(json.dumps({k: v for k, v in first_seen.items() if datetime.fromisoformat(v) > fs_cutoff}))
+    if fast:
+        all_jobs = [j for j in all_jobs if j["id"] not in known]  # only postings never seen before
     by_posting = {}  # the same posting under two links or titles (".../<id>" and ".../<id>/application") is one job
     for j in all_jobs:
         if ledger.in_index(applied, j["company"], j["title"], j["url"]):
@@ -1279,7 +1423,7 @@ def main(cfg=None, pool=False):
     chosen = {k: max(ps, key=richness) for k in order if (ps := [x for x in groups[k] if x["score"] > 0])}
     lookups = [k for k in order if k in chosen and chosen[k]["source"] in JOB_BOARDS][:int(sel.get("max_board_lookups", 150))]
     if lookups:  # job-board listings: the company's own posting, looked up WORKERS at a time
-        progress.current(step=f"Finding the company's own application for {len(lookups)} job-board listing(s)")
+        P.current(step=f"Finding the company's own application for {len(lookups)} job-board listing(s)")
         for k, got, err in run_each(lambda k: direct_link(chosen[k], s), lookups):
             if err is None and got.get("own_rejected"):
                 del chosen[k]
@@ -1287,10 +1431,10 @@ def main(cfg=None, pool=False):
                 chosen[k] = got
     # listings with no text of their own (the GitHub lists): their real posting, so a "Software Engineer Intern" that
     # is really "(Winter 2027)", or "Bachelor's degree expected", or first posted in 2024, is caught like any other
-    bare = [k for k in order if k in chosen and chosen[k]["source"].startswith("GitHub")
+    bare = [k for k in order if k in chosen and chosen[k]["source"].startswith(("GitHub", "career-ops"))
             and not (chosen[k].get("description") or "").strip()][:int(sel.get("max_posting_reads", 250))]
     if bare:
-        progress.current(step=f"Reading the posting for {len(bare)} listing(s) that came without one")
+        P.current(step=f"Reading the posting for {len(bare)} listing(s) that came without one")
         for k, got, err in run_each(lambda k: with_posting(chosen[k], s), bare):
             if err is None and got.get("read_posting"):
                 got["score"] = score(got, s)
@@ -1362,6 +1506,13 @@ def main(cfg=None, pool=False):
         screened.setdefault(j["skip_category"], []).append(j)
     sel_info = {"eligible": len(eligible), "picked": len(new), "research": n_research,
                 "technical": len(new) - n_research, "held_back": len(held_back), "top_n": top_n, "max_research": max_research}
+    if fast or only:  # the hourly check / one source's search: remember what it screened out, nothing else
+        for j in new if not pool else []:
+            seen[j["id"]] = NOW.isoformat()
+        seen_path.write_text(json.dumps({k: v for k, v in seen.items()
+                                         if datetime.fromisoformat(v) > NOW - timedelta(days=90)}))
+        (DATA / "boards.json").write_text(json.dumps(BOARDS, indent=1))
+        return new, skipped + held_back
     (DATA / "screened.json").write_text(json.dumps({
         "time": NOW.isoformat(), "stats": {**stats, "not_eligible": len([j for j in skipped]), **sel_info},
         "items": [{"title": j["title"], "company": j["company"], "url": j["url"], "location": j["location"],
@@ -1425,15 +1576,15 @@ def main(cfg=None, pool=False):
     if ERRORS:
         print(f"{len(ERRORS)} source errors (listed in the report)")
     for cat, js in sorted(screened.items(), key=lambda kv: -len(kv[1])):
-        progress.event("find", f"Skipped {len(js)}: {cat}", level="warn" if "top" not in cat and "limit" not in cat else "info")
-    progress.set_counts(scanned=len(all_jobs), eligible=len(eligible), picked=len(new), research=n_research,
+        P.event("find", f"Skipped {len(js)}: {cat}", level="warn" if "top" not in cat and "limit" not in cat else "info")
+    P.set_counts(scanned=len(all_jobs), eligible=len(eligible), picked=len(new), research=n_research,
                         not_eligible=len(skipped), held_back=len(held_back))
-    progress.set_field("selection", sel_info)
+    P.set_field("selection", sel_info)
     summary = (f"{len(all_jobs)} postings scanned, {len(eligible)} eligible, picked {len(new)} "
                f"({n_research} research, {len(new) - n_research} technical)")
-    progress.event("find", summary, level="ok")
-    progress.stage("find", "done", summary)
-    progress.current()
+    P.event("find", summary, level="ok")
+    P.stage("find", "done", summary)
+    P.current()
     return new, skipped + held_back
 
 

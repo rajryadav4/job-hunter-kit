@@ -206,7 +206,7 @@ def main(jobs=None, model=None):
         if ledger.in_index(applied, j["company"], j["title"], j["url"]):
             continue  # already applied to this job
         age = ledger.age_days(j.get("posted"))
-        if age is not None and age > max_days:
+        if age is not None and age > max_days and not (j.get("age_override") or j.get("anyway")):  # your own tap
             progress.event("tailor", f"Skipped {j['title']} @ {j['company']}: posted {age:.0f} days ago "
                            f"(older than {max_days:.0f})", level="warn")
             continue
@@ -219,6 +219,13 @@ def main(jobs=None, model=None):
         attempts_file.write_text(str(attempts + 1))
         tried += 1
         (folder / "job.json").write_text(json.dumps(j, indent=2))
+        import fetch_jobs
+        if not j.get("age_override") and fetch_jobs.posting_closed(j):  # gone: no tokens spent on it
+            (folder / "manifest.json").write_text(json.dumps({"eligibility": "blocked", "reason": "the posting is closed"}))
+            (folder / "skipped.flag").write_text("the posting is closed (checked before tailoring)")
+            print(f"  {j['title']} @ {j['company']}: the posting is closed, skipped")
+            progress.event("tailor", f"Skipped {j['title']} @ {j['company']}: the posting is closed", level="warn")
+            continue
         if j.get("parts"):
             (folder / "score.md").write_text(score_md(j))
 
@@ -233,8 +240,14 @@ def main(jobs=None, model=None):
                        "Do not add keywords, skills or starter projects that lack evidence in the master bank; "
                        "leave added_without_bank_evidence and starter_project_zips empty, and list the missing "
                        "JD requirements under Gaps instead.\n")
+        if j.get("anyway"):  # the applicant tapped Apply on it
+            prompt += ("\nYOUR OWN PICK: the applicant tapped Apply on this job themself and wants to apply even if it breaks their "
+                       "usual rules. Tailor the resume and cover letter. Set eligibility to \"blocked\" only if the posting "
+                       "requires U.S. citizenship, U.S.-person status, permanent residency, a security clearance or "
+                       "export-control eligibility; for anything else (no sponsorship, degree level, graduation date, "
+                       "start date, location, age) use \"check\" and give the reason in eligibility_reason.\n")
         import formats
-        prompt += formats.prompt_line(folder)  # the format trial, then the format ranked best ([resume_formats])
+        prompt += formats.prompt_line(folder, job=j)  # co-op / NUworks -> MSCS; else the format trial, then the best
         label = f"{j['title']} @ {j['company']}"
         n_done = len(made) + 1
         print(f"Tailoring: {label}", flush=True)

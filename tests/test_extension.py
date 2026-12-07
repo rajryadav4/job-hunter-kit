@@ -394,3 +394,59 @@ SKILL = Path(__file__).resolve().parent.parent / "skill" / "jd-resume-tailor"
 named = [f"{p.name}: {l.strip()[:60]}" for p in [SKILL / "references" / "master-resume-bank.md", *(SKILL / "assets").glob("*.tex")]
          if p.exists() for l in p.read_text().splitlines() if re.search(r"claude", l, re.I) and not re.search(r"never name claude", l, re.I)]
 ok(not named, "the master bank and the skill's example resumes never name Claude" + (f": {named[:2]}" if named else ""))
+
+# "Apply anyway" for a posting older than max_age_days: your tap lifts the age rule for that one job, nothing else
+from datetime import timedelta
+import progress
+old_when = datetime.now(timezone.utc) - timedelta(days=200)
+given = []
+T2.main = lambda jobs=None, **k: given.extend(jobs or []) or []
+I2.resolve = lambda url, hint=None: F2.job("Your link", "Oldco", "Research Fellow", "San Francisco, CA", url, old_when, "Python. CPT welcome.")
+old_url = "https://job-boards.greenhouse.io/oldco/jobs/123"
+st = X.prepare(old_url, "Research Fellow", "")
+ok(st["state"] == "blocked" and st.get("old") and "days ago" in st.get("why", ""), f"an old posting is stopped for its age, and can be applied to anyway ({st})")
+ok(X.allow_old(old_url) == {"ok": True}, "...Apply anyway is taken for it")
+st = X.prepare(old_url, "Research Fellow", "")
+import time
+for _ in range(20):
+    if given:
+        break
+    time.sleep(0.1)
+ok(st["state"] == "tailoring" and given and given[0].get("age_override"), "...then it's tailored, marked as your choice (age_override)")
+ok(any("applying anyway" in e.get("msg", "") for e in progress.feed()[0][-5:]), "...and the activity feed says so")
+
+I2.resolve = lambda url, hint=None: F2.job("Your link", "Govco", "Research Intern", "Washington, DC", url, old_when,
+                                           "U.S. citizenship required. Active security clearance.")
+bad_url = "https://job-boards.greenhouse.io/govco/jobs/9"
+st = X.prepare(bad_url, "Research Intern", "")
+ok(st["state"] == "blocked" and not st.get("old"), f"old AND not eligible: no Apply anyway, your other rules still stop it ({st.get('why')})")
+try:
+    X.allow_old(bad_url); ok(False, "...and asking anyway is refused")
+except ValueError:
+    ok(True, "...and asking anyway is refused")
+
+# a job whose resume is already made: the form is stopped for its age, Apply anyway lifts it for that folder only
+of = Path("applications/old_job"); of.mkdir(parents=True, exist_ok=True)
+(of / "Test_Person_Oldco_Resume.pdf").write_bytes(pdf.read_bytes())
+of_url = "https://job-boards.greenhouse.io/oldco/jobs/456"
+(of / "job.json").write_text(json.dumps({"title": "Safety Fellow", "company": "Oldco2", "url": of_url, "source": "Greenhouse",
+                                         "posted": old_when.isoformat()}))
+(of / "manifest.json").write_text(json.dumps({"eligibility": "ok", "resume_pdf": "Test_Person_Oldco_Resume.pdf", "ats_after": 80}))
+pl = X.plan(of_url, "old_job", [])
+ok(pl["blocked"] and pl.get("old"), f"a made resume for an old posting: the form isn't filled, Apply anyway is offered ({pl['blocked']})")
+X.allow_old(of_url, "old_job")
+pl = X.plan(of_url, "old_job", [])
+ok(not pl["blocked"] and json.loads((of / "job.json").read_text()).get("age_override"), "...after Apply anyway it fills")
+(of / "submitted.flag").write_text("x")
+pl = X.plan(of_url, "old_job", [])
+ok(pl["blocked"] and not pl.get("old"), "...but never twice: once it's sent, no Apply anyway")
+
+src = lambda n: (Path(__file__).resolve().parent.parent / n).read_text()
+ok('not j.get("age_override")' in src("tailor.py"), "tailoring honours your Apply anyway")
+ok("age_override" not in src("auto_apply.py") and "age_override" not in src("shortlist.py"),
+   "unattended runs never use it: they keep skipping postings older than your limit")
+bj, pj = src("extension/background.js"), src("extension/popup.js")
+ok("Apply anyway" in pj and 'cmd: "allowOld"' in pj and '"allowOld"' in bj and "/api/ext/allow_old" in bj,
+   "the popup offers Apply anyway and the extension sends it to Job Hunter")
+import re as _re
+ok(_re.search(r"BUILD = (\d+)", bj).group(1) == _re.search(r"BUILD = (\d+)", pj).group(1), "popup and background builds match")

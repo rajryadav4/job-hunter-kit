@@ -156,9 +156,9 @@ FIELDS = [
     F("never_change", "resume", "Never change", "textarea", "", default="Every number, date and GPA exactly; job titles"),
     F("never_write", "resume", "Never write these words or names", "textarea", ""),
     F("one_page", "resume", "Always keep it to one page?", "yesno", "", default="No", help="No: up to two pages when there's more that fits the job"),
-    F("format", "resume", "Resume format", "choice", "c:resume_formats.choose", options=["auto", "claude", "jake", "trevor", "amazon"], default="auto",
+    F("format", "resume", "Resume format", "choice", "c:resume_formats.choose", options=["auto", "claude", "jake", "trevor", "amazon", "mscs"], default="auto",
       labels={"auto": "Test all three on the first 10, then use the best", "claude": "Claude picks for each job", "jake": "Always Jake's",
-              "trevor": "Always Trevor (one page)", "amazon": "Always Amazon (one page, education first)"}),
+              "trevor": "Always Trevor (one page)", "amazon": "Always Amazon (one page, education first)", "mscs": "Always MSCS (a school's co-op template)"}),
     # ---- Common form questions
     F("employed", "forms", "Currently employed?", "yesno", "a:experience.currently_employed", default="No"),
     F("employer", "forms", "Most recent employer", to="a:experience.most_recent_employer"),

@@ -116,6 +116,39 @@ SL.refresh()
 ok(SL.load()["id11" + "0" * 30]["fit"] is None and not any(e["id"].startswith("id11") for e in SL.top()),
    "without Claude a new match isn't rated, so it doesn't join the list")
 
+# one job listed several times (a board lists it once per city, or under two names) is on the list once
+pdup = SL.load()
+for i, (co, url) in enumerate([("Teradata", "https://www.adzuna.com/details/91"), ("Teradata Corporation", "https://www.adzuna.com/details/92"),
+                               ("Teradata", "https://www.adzuna.com/details/93")]):
+    pdup[f"dup{i}" + "0" * 30] = {**J(40 + i, "AI Engineering Intern", company=co), "id": f"dup{i}" + "0" * 30, "url": url, "fit": 9.6}
+SL.save(pdup)
+ok(sum(e["title"] == "AI Engineering Intern" for e in SL.top()) == 1, "the same job listed three times is on the list once")
+pdup = SL.load()
+for i in range(3):
+    pdup.pop(f"dup{i}" + "0" * 30)
+SL.save(pdup); SL.write_list()
+
+# rating what's already found, with no new search (shortlist.py --rate)
+searched = []
+F.main = lambda cfg=None, pool=False: (searched.append(1), (list(found), []))[1]
+assistant.backend = lambda: "api"
+p12 = SL.load(); p12["id12" + "0" * 30] = {**J(12, "Platform Intern 12"), "fit": None}; SL.save(p12)
+assistant.ask_text = lambda prompt, model, max_tokens=4000: (json.dumps({"id12000000": {"fit": 9, "why": "later"}}), "")
+SL.rate_only()
+ok(not searched and SL.load()["id12" + "0" * 30]["fit"] == 9 and any(e["id"].startswith("id12") for e in SL.top()),
+   "--rate rates the matches left unrated, without searching again")
+p12 = SL.load(); p12.pop("id12" + "0" * 30); SL.save(p12); SL.write_list()
+
+# Claude Code signed out: the rating says so instead of quietly rating nothing
+import subprocess as _sp
+assistant.backend = lambda: "claude-code"
+real_run = SL.subprocess.run
+SL.subprocess.run = lambda *a, **k: _sp.CompletedProcess(a, 1, "Failed to authenticate: OAuth session expired and could not be refreshed\n", "")
+out, err = SL._ask("rate these", SL.settings(), {})
+SL.subprocess.run = real_run
+ok(not out and "Failed to authenticate" in err, f"a signed-out Claude Code is reported ({err})")
+importlib.reload(assistant); SL.assistant = assistant
+
 # ---- spreading the day's applications over the apply times
 st = {**SL.settings(), "per_day": 40, "times": ["10:00", "16:00", "21:00", "00:00", "03:00"], "refresh_at": "09:00"}
 loc = datetime.now().astimezone().tzinfo

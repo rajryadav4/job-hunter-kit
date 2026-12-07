@@ -28,6 +28,10 @@ ok(not H.claude_problem("Claude API error 429: rate limit"), "...not again withi
 st = json.loads(H.STATE.read_text()); st["claude_alert"] = "2020-01-01T00:00:00"; H.STATE.write_text(json.dumps(st))
 ok(H.claude_problem("Claude API error 429: too many requests"), "...again after 6 hours")
 ok(not H.claude_problem("couldn't parse the reply"), "an error that isn't a limit: no alert")
+st = json.loads(H.STATE.read_text()); st["claude_alert"] = "2020-01-01T00:00:00"; H.STATE.write_text(json.dumps(st))
+ok(H.claude_problem("Claude Code didn't answer: Failed to authenticate: OAuth session expired and could not be refreshed"),
+   "Claude Code signed out: alert (nothing gets rated or tailored until you sign in)")
+ok(H.signed_out("Not logged in. Please run /login") and not H.signed_out("usage limit reached"), "signed out is told apart from a limit")
 
 
 # old full-page screenshots become JPEGs; the record's link follows

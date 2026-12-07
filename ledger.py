@@ -76,12 +76,53 @@ def _save(entries):
         pass
 
 
+# One job under two employer names: "LinkedIn Job Wrapping" on greenhouse.io/artefactlinkedin and "Artefact North
+# America" on a job board are the same Artefact posting. Same title + a shared distinctive name word (or that word in the
+# other's application-system board name) = the same job (rule: never apply twice).
+GENERIC = set("""north south east west america americas american usa global international worldwide technologies
+technology tech systems system solutions services service software digital data group partners consulting company
+corporation entertainment power energy health healthcare financial finance capital bank insurance media labs
+network networks industries engineering research foundation university college institute online interactive
+platform platforms security robotics intelligence analytics cloud mobile games studios studio brands products""".split())
+BOARD_RES = [re.compile(r) for r in (
+    r"greenhouse\.io/(?:embed/job_app\?for=)?([\w-]+)", r"[?&]for=([\w-]+)", r"jobs\.ashbyhq\.com/([\w.%-]+)",
+    r"jobs\.(?:eu\.)?lever\.co/([\w-]+)", r"apply\.workable\.com/([\w-]+)", r"jobs\.smartrecruiters\.com/([\w-]+)",
+    r"ats\.rippling\.com/([\w-]+)", r"//([\w-]+)\.(?:breezy\.hr|recruitee\.com|bamboohr\.com)")]
+
+
+def title_key(title):
+    return job_key("", title)
+
+
+def name_words(company):
+    """The distinctive words of an employer's name ("Artefact North America" -> {"artefact"})."""
+    return {w for w in _norm(SUFFIX_RE.sub(" ", (company or "").lower())).split() if len(w) >= 4 and w not in GENERIC}
+
+
+def board_name(url):
+    """The employer's name on its application system's link ("artefactlinkedin"), or ''."""
+    for rx in BOARD_RES:
+        m = rx.search(url or "")
+        if m and m.group(1).lower() not in ("embed", "jobs", "oneclick-ui"):
+            return re.sub(r"[^a-z0-9]", "", m.group(1).lower())
+    return ""
+
+
+def same_employer(c1, u1, c2, u2):
+    w1, w2, b1, b2 = name_words(c1), name_words(c2), board_name(u1), board_name(u2)
+    if w1 & w2 or (b1 and b1 == b2):
+        return True
+    return any(len(w) >= 5 and w in b for ws, b in ((w2, b1), (w1, b2)) if b for w in ws)
+
+
 def has_applied(company="", title="", url="", entries=None):
     """The earlier application for this job, or None."""
     k, sk, u, pid = job_key(company, title), same_key(company, title), (url or "").strip().lower(), posting_id(url)
+    tk = title_key(title)
     for e in entries if entries is not None else load():
         if (u and e.get("url", "").strip().lower() == u) or e.get("key") == k or (pid and posting_id(e.get("url")) == pid) \
-                or same_key(e.get("company"), e.get("title")) == sk:
+                or same_key(e.get("company"), e.get("title")) == sk \
+                or (title and title_key(e.get("title")) == tk and same_employer(company, url, e.get("company"), e.get("url"))):
             return e
     return None
 
@@ -124,15 +165,22 @@ def index(entries=None):
     """(links and posting IDs, keys) sets for fast checks over many jobs."""
     entries = entries if entries is not None else load()
     urls = {e.get("url", "").strip().lower() for e in entries if e.get("url")}
+    by_title = {}  # title -> [(company, url)], for the same job under another employer name
+    for e in entries:
+        if e.get("title"):
+            by_title.setdefault(title_key(e["title"]), []).append((e.get("company"), e.get("url")))
     return urls | {posting_id(u) for u in urls} - {""}, {e.get("key") for e in entries} | {
-        "same:" + same_key(e.get("company"), e.get("title")) for e in entries if e.get("title")}
+        "same:" + same_key(e.get("company"), e.get("title")) for e in entries if e.get("title")}, by_title
 
 
 def in_index(idx, company, title, url):
-    urls, keys = idx
+    urls, keys = idx[0], idx[1]
     pid = posting_id(url)
-    return (url or "").strip().lower() in urls or bool(pid and pid in urls) or job_key(company, title) in keys \
-        or "same:" + same_key(company, title) in keys
+    if (url or "").strip().lower() in urls or bool(pid and pid in urls) or job_key(company, title) in keys \
+            or "same:" + same_key(company, title) in keys:
+        return True
+    by_title = idx[2] if len(idx) > 2 else {}
+    return any(same_employer(company, url, c, u) for c, u in by_title.get(title_key(title), []))
 
 
 def age_days(posted, at=None):
@@ -325,5 +373,77 @@ def backfill():
     return added
 
 
+# ---------------------------------------------------------------- CSV in and out (Tsenta's tracker format)
+
+CSV_COLUMNS = ["Company Name", "Job Title", "Status", "Applied Date", "Job URL", "Notes", "Job Description"]
+CSV_STATUS = {"": "Applied", "interview": "Interviewing", "offer": "Offer", "rejected": "Rejected", "no_reply": "Ghosted"}
+CSV_RESPONSE = {v.lower(): k for k, v in CSV_STATUS.items()} | {"interview": "interview", "ghosted": "no_reply"}
+
+
+def _jd(e):
+    """The posting text saved with an application (jd.txt or job.json), else ''."""
+    f = ROOT / "applications" / (e.get("folder") or "")
+    if e.get("folder") and (f / "jd.txt").is_file():
+        return (f / "jd.txt").read_text(errors="replace").strip()
+    try:
+        return (json.loads((f / "job.json").read_text()).get("description") or "").strip()
+    except Exception:
+        return ""
+
+
+def export_csv(path, entries=None, skip_by=("tsenta",)):
+    """Write the applications as a CSV in Tsenta's tracker format (its Import CSV takes it). Applications that came
+    from another tool (by in skip_by) are left out so they don't go back to it twice. Returns how many rows."""
+    import csv
+    rows = [e for e in (entries if entries is not None else load()) if e.get("by") not in skip_by]
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=CSV_COLUMNS)
+        w.writeheader()
+        for e in rows:
+            how = {"auto": "sent by Job Hunter", "you": "finished by you", "manual": "sent by you"}.get(e.get("by"), "")
+            w.writerow({"Company Name": e.get("company", ""), "Job Title": e.get("title", ""),
+                        "Status": CSV_STATUS.get(e.get("response") or "", "Applied"),
+                        "Applied Date": (e.get("applied_at") or "")[:10], "Job URL": e.get("url", ""),
+                        "Notes": "; ".join(x for x in ("Applied with Job Hunter" + (f" ({how})" if how else ""),
+                                                       e.get("note") or "") if x),
+                        "Job Description": _jd(e)})
+    return len(rows)
+
+
+def import_csv(path, by="tsenta", note="applied with Tsenta"):
+    """Add applications from a tracker CSV (Tsenta's export: Company Name, Job Title, Status, Applied Date, Job URL...)
+    to the ledger, so the never-twice rule covers jobs another tool already applied to. Rows already in the ledger
+    are skipped; a Rejected / Interviewing / Offer / Ghosted status is kept. Returns (added, skipped)."""
+    import csv
+    added = skipped = 0
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            company, title = (r.get("Company Name") or "").strip(), (r.get("Job Title") or "").strip()
+            url = (r.get("Job URL") or "").strip()
+            if not (company and title) or has_applied(company, title, url):
+                skipped += 1
+                continue
+            try:
+                when = datetime.fromisoformat((r.get("Applied Date") or "").strip()[:10] + "T12:00:00")
+            except ValueError:
+                when = datetime.now()
+            slug = re.sub(r"[^a-z0-9]+", "-", f"{company} {title}".lower()).strip("-")[:60]
+            record(ROOT / "applications" / f"{by}_{slug}", {"company": company, "title": title, "url": url,
+                   "source": by.title()}, by=by, note=((r.get("Notes") or "").strip() or note), applied_at=when)
+            response = CSV_RESPONSE.get((r.get("Status") or "").strip().lower(), "")
+            if response:
+                set_response(job_key(company, title), response)
+            added += 1
+    return added, skipped
+
+
 if __name__ == "__main__":
-    print(f"backfilled {backfill()} application(s); ledger has {len(load())}")
+    import sys
+    if "--export-csv" in sys.argv:
+        out = sys.argv[sys.argv.index("--export-csv") + 1]
+        print(f"wrote {export_csv(out)} application(s) to {out}")
+    elif "--import-csv" in sys.argv:
+        a, s = import_csv(sys.argv[sys.argv.index("--import-csv") + 1])
+        print(f"added {a} application(s) from the CSV, skipped {s} already there; ledger has {len(load())}")
+    else:
+        print(f"backfilled {backfill()} application(s); ledger has {len(load())}")

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
-Resume formats (Jake's, Trevor, Amazon): a trial, then the best one by default.
+Resume formats (Jake's, Template Pro, Trevor, Amazon, MSCS): a trial, then the best one by default; MSCS for co-ops.
+Your own Apply taps on the dashboard let the resume skill pick the best-matching format for that job; Apply from a
+job's details lets you choose one (the queue item carries "format", import_jobs passes it on).
 
 [resume_formats] choose in config.toml:
   "auto"    the first `trial_runs` tailored resumes rotate the formats (the one used least so far goes next), so each is
@@ -9,10 +11,13 @@ Resume formats (Jake's, Trevor, Amazon): a trial, then the best one by default.
   "claude"  the resume skill picks the format itself for every job (as before the trial)
   "jake" | "trevor" | "amazon"   always that format
 A posting that explicitly asks for a one-page resume never gets Jake's: the skill uses Trevor (or Amazon) instead.
+coop_format = "mscs": every co-op job (co-op in the title) and every NUworks job (a symplicity.com link or source
+NUworks) gets a school's MSCS co-op template, whatever `choose` says; "none" = co-ops follow `choose` like any job.
 
     python formats.py     print the ranking
 """
 import json
+import re
 import threading
 import tomllib
 from datetime import datetime
@@ -23,7 +28,9 @@ import ledger
 ROOT = Path(__file__).resolve().parent
 APPS = ROOT / "applications"
 TRIAL = ROOT / "data" / "format_trial.json"
-FORMATS = {"jake": "Jake's", "trevor": "Trevor", "amazon": "Amazon"}
+FORMATS = {"jake": "Jake's", "trevor": "Trevor", "amazon": "Amazon", "mscs": "MSCS", "pro": "Template Pro"}
+TRIAL_FORMATS = ["jake", "trevor", "amazon"]  # the ones the trial rotates; MSCS is for co-ops
+COOP = re.compile(r"\bco[- ]?op\b|\bco-operative\b|\bcooperative education\b", re.I)
 _LOCK = threading.Lock()  # resumes prepared two at a time: one trial pick at a time
 
 
@@ -40,9 +47,18 @@ def settings(c=None):
         c = {}
     f = c.get("resume_formats", {})
     choose = str(f.get("choose", "auto")).lower()
+    coop = str(f.get("coop_format", "mscs")).lower()
     return {"choose": choose if choose in ("auto", "claude", *FORMATS) else "auto",
+            "coop_format": coop if coop in FORMATS else "none",
             "trial_runs": max(0, int(f.get("trial_runs", 10))), "min_replies": max(1, int(f.get("min_replies", 5))),
-            "formats": [k for k in (f.get("formats") or list(FORMATS)) if k in FORMATS] or list(FORMATS)}
+            "formats": [k for k in (f.get("formats") or TRIAL_FORMATS) if k in FORMATS] or list(TRIAL_FORMATS)}
+
+
+def is_coop(job):
+    """A co-op (the title says co-op) or a job from NUworks (Example State's Symplicity portal)."""
+    job = job or {}
+    where = " ".join(str(job.get(k, "")) for k in ("url", "source", "apply_url")).lower()
+    return bool(COOP.search(str(job.get("title", "")))) or "symplicity.com" in where or "nuworks" in where
 
 
 def _load(p, default):
@@ -121,9 +137,11 @@ def best(st=None):
     return r[0]["key"] if r else ""
 
 
-def pick(st=None):
+def pick(st=None, job=None):
     """(format key or "", why) for the next tailoring. "" = let the skill choose."""
     st = st or settings()
+    if job is not None and st["coop_format"] != "none" and is_coop(job):
+        return st["coop_format"], ("NUworks job" if not COOP.search(str(job.get("title", ""))) else "co-op job")
     if st["choose"] == "claude":
         return "", ""
     if st["choose"] in FORMATS:
@@ -140,11 +158,19 @@ def pick(st=None):
     return (b, "ranked best after the format trial") if b else ("", "")
 
 
-def prompt_line(folder, st=None):
-    """The FORMAT: line for the tailoring prompt (and the trial remembers the folder), or "" to let the skill choose."""
+def prompt_line(folder, st=None, job=None):
+    """The FORMAT: line for the tailoring prompt (and the trial remembers the folder), or "" to let the skill choose.
+    job (title, url, source) lets co-op and NUworks jobs get [resume_formats] coop_format."""
     st = st or settings()
+    chosen = (job or {}).get("format")
+    if chosen in FORMATS:  # you picked it in the job's details
+        n = FORMATS[chosen]
+        return (f"\nFORMAT: {n} (you chose it on the dashboard). Use the {n} format for this resume, even for a one-page "
+                f"posting or a co-op. Write it in notes.md as `Format: {n} (you chose it)` and \"{n}\" in manifest.json.\n")
+    if (job or {}).get("anyway"):  # your own Apply tap: the skill picks the format that fits this job best (step 0)
+        return ""
     with _LOCK:
-        k, why = pick(st)
+        k, why = pick(st, job)
         if not k:
             return ""
         if why.startswith("format trial"):
@@ -183,3 +209,5 @@ if __name__ == "__main__":
               f"replies {r['replies']}, interviews {r['interviews']}  [ranked by {r['by']}]")
     k, why = pick(st)
     print(f"next resume: {FORMATS.get(k, 'the skill chooses')}" + (f" ({why})" if why else ""))
+    if st["coop_format"] != "none":
+        print(f"co-op and NUworks jobs: {FORMATS[st['coop_format']]}")

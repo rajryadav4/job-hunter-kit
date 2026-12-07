@@ -95,11 +95,20 @@ def quiet_sites():
 
 LIMIT_RE = re.compile(r"spend limit|usage limit|usage-credits|rate limit|credit balance|overloaded|quota|"
                       r"insufficient|billing|limit reached|too many requests|\b429\b", re.I)
+# Claude Code signed out (its login expired): nothing gets rated or tailored until you sign in again
+AUTH_RE = re.compile(r"failed to authenticate|oauth|not logged in|please run /login|invalid api key|"
+                     r"authentication_error|\b401\b", re.I)
+
+
+def signed_out(msg):
+    return bool(AUTH_RE.search(msg or ""))
 
 
 def claude_problem(msg):
-    """Tell you (once every 6 hours at most) that Claude has hit your account's limit. Returns True if alerted."""
-    if not LIMIT_RE.search(msg or ""):
+    """Tell you (once every 6 hours at most) that Claude has hit your account's limit or Claude Code is signed out.
+    Returns True if alerted."""
+    out = signed_out(msg)
+    if not out and not LIMIT_RE.search(msg or ""):
         return False
     st = _load(STATE, {})
     last = st.get("claude_alert")
@@ -107,8 +116,12 @@ def claude_problem(msg):
         return False
     st["claude_alert"] = datetime.now().isoformat(timespec="seconds")
     _save(STATE, st)
-    notify.send("Claude limit reached", "Claude hit your account's limit, so tailoring and answering wait until it resets "
-                "(or add an API key on the dashboard).", path="/", priority=4)
+    if out:
+        notify.send("Claude Code is signed out", "Nothing can be rated, tailored or sent until you sign in again: open "
+                    "Terminal, type claude, then /login.", path="/", priority=5)
+    else:
+        notify.send("Claude limit reached", "Claude hit your account's limit, so tailoring and answering wait until it "
+                    "resets (or add an API key on the dashboard).", path="/", priority=4)
     return True
 
 

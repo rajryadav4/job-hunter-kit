@@ -92,11 +92,13 @@ ok(AA._read_code(f) is None, "a code for another application isn't used")
 
 # a code is used exactly as in the email: lowercase letters stay lowercase, on the page and on a phone keyboard
 ok(AA.clean_code(" ab-XY 1234 ") == "abXY1234", "a pasted code keeps its letters' case (spaces and dashes removed)")
-html = open("dashboard.html").read()
+html = open("app.html").read()
 import re as _re
-ok("text-transform:uppercase" not in html.replace(" ", "") and 'autocapitalize="characters"' not in html,
+code_css = _re.findall(r"\.codein\{[^}]*\}", html.replace(" ", ""))
+ok(code_css and all("uppercase" not in c for c in code_css) and 'autocapitalize="characters"' not in html,
    "the code boxes don't show or type capitals")
-ok(all('autocapitalize="off"' in tag for tag in _re.findall(r'<input[^>]*one-time-code[^>]*>', html)), "both code boxes turn phone auto-capitals off")
+code_tags = _re.findall(r'<input[^>]*one-time-code[^>]*>', html)
+ok(len(code_tags) >= 2 and all('autocapitalize="off"' in tag for tag in code_tags), "both code boxes turn phone auto-capitals off")
 
 # Stop on the dashboard: the run is recorded as stopped, not as an error
 import progress
@@ -122,4 +124,4 @@ ok(progress.load().get("status") == "error" and any("crashed" in l for l in open
 # just before applying, your rules are checked once more against the whole posting the resume skill read
 import inspect
 src = inspect.getsource(AA.run)
-ok('jd.txt' in src and "screen(" in src, "the apply step re-screens the full posting (jd.txt)")
+ok('jd.txt' in src and ("screen(" in src or "else screen)(" in src), "the apply step re-screens the full posting (jd.txt)")

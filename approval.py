@@ -19,6 +19,7 @@ import ledger
 ROOT = Path(__file__).resolve().parent
 APPS = ROOT / "applications"
 FLAG = "approved.flag"
+HOLD = "hold.flag"  # a new internship's resume, prepared the moment it was posted, waiting for your Apply tap (watch.py)
 
 
 def settings(c=None):
@@ -39,6 +40,20 @@ def is_approved(folder):
     return (Path(folder) / FLAG).exists()
 
 
+def is_held(folder):
+    """Waiting for your OK whatever the mode: a new internship prepared by the hourly check."""
+    return (Path(folder) / HOLD).exists() and not is_approved(folder)
+
+
+def unheld(folders):
+    """These folders without the ones held for your OK (what an unattended run may send)."""
+    return [f for f in folders if not is_held(f)]
+
+
+def hold(folder, why="new internship: prepared, waiting for your Apply tap"):
+    (Path(folder) / HOLD).write_text(f"{datetime.now().isoformat(timespec='seconds')} {why}\n")
+
+
 def _load(p):
     try:
         return json.loads(p.read_text())
@@ -53,12 +68,12 @@ def _open(f):
 
 
 def waiting(c=None):
-    """The table: prepared applications waiting for your OK, numbered from 1, oldest first. Empty in auto mode."""
-    if not batch(c):
-        return []
+    """The table: prepared applications waiting for your OK, numbered from 1, oldest first. In auto mode only the new
+    internships the hourly check held for you (hold.flag)."""
+    every = batch(c)
     out = []
     for f in APPS.glob("*"):
-        if not f.is_dir() or not _open(f) or is_approved(f):
+        if not f.is_dir() or not _open(f) or is_approved(f) or not (every or (f / HOLD).exists()):
             continue
         j, m = _load(f / "job.json"), _load(f / "manifest.json")
         if ledger.has_applied(j.get("company"), j.get("title"), j.get("url")):
@@ -68,7 +83,7 @@ def waiting(c=None):
                     "ats": m.get("ats_after"), "site": ledger.ats_of(j.get("apply_url") or "") or ledger.ats_of(j.get("url", ""))
                     or j.get("source", ""), "cover_letter": bool(m.get("cover_letter_pdf")),
                     "resume": f"applications/{f.name}/{m['resume_pdf']}" if m.get("resume_pdf") else "",
-                    "posted": j.get("posted"), "since": datetime.fromtimestamp((f / "manifest.json").stat().st_mtime)
+                    "posted": j.get("posted"), "new": (f / HOLD).exists(), "since": datetime.fromtimestamp((f / "manifest.json").stat().st_mtime)
                     .astimezone().isoformat(timespec="minutes")})
     out.sort(key=lambda r: (r["since"], r["folder"]))
     for i, r in enumerate(out, 1):

@@ -391,12 +391,13 @@ ok(A.pick_option(A.answer_for("What's your highest level of education completed?
 # your choice (2026-12-07): every resume names the AI coding tools you use: Claude Code, OpenAI Codex, GitHub Copilot
 import re
 SKILL = Path(__file__).resolve().parent.parent / "skill" / "jd-resume-tailor"
-bank, rules = (SKILL / "references" / "master-resume-bank.md").read_text(), (SKILL / "SKILL.md").read_text()
-ai_row = next((l for l in bank.splitlines() if l.startswith("| AI-assisted development")), "")
-ok(all(t in ai_row for t in ("Claude Code", "OpenAI Codex", "GitHub Copilot", "AI coding agents")) and "every resume" in ai_row,
-   "the bank's skills list names Claude Code, OpenAI Codex, GitHub Copilot and AI coding agents, for every resume")
-ok("AI coding tools are on every resume" in rules and "Never name Claude" not in rules and "Never name Claude" not in bank,
-   "the skill puts them on every resume (the old never-name-Claude rule is gone)")
+if (SKILL / "references" / "master-resume-bank.md").exists():  # your own bank (the kit ships a template instead)
+    bank, rules = (SKILL / "references" / "master-resume-bank.md").read_text(), (SKILL / "SKILL.md").read_text()
+    ai_row = next((l for l in bank.splitlines() if l.startswith("| AI-assisted development")), "")
+    ok(all(t in ai_row for t in ("Claude Code", "OpenAI Codex", "GitHub Copilot", "AI coding agents")) and "every resume" in ai_row,
+       "the bank's skills list names Claude Code, OpenAI Codex, GitHub Copilot and AI coding agents, for every resume")
+    ok("AI coding tools are on every resume" in rules and "Never name Claude" not in rules and "Never name Claude" not in bank,
+       "the skill puts them on every resume (the old never-name-Claude rule is gone)")
 
 # "Apply anyway" for a posting older than max_age_days: your tap lifts the age rule for that one job, nothing else
 from datetime import timedelta

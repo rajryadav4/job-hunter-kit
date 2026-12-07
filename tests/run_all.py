@@ -52,6 +52,7 @@ SUITES = [  # (file, how to count passes)
     ("test_newjobs.py", None),
     ("test_alerts.py", None),
     ("test_formatpick.py", None),
+    ("test_networking.py", None),
 ]
 
 

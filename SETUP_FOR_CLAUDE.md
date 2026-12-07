@@ -121,6 +121,11 @@ Update `config.toml` → `[selection] core_skills` and `other_skills` from the b
 core skills count double when ranking jobs), and `[sources]` company boards if they named companies to put first
 (`greenhouse = ["stripe", ...]`: the board name from boards.greenhouse.io/<name>).
 
+**Daily outreach (Networking tab):** once the bank exists, fill `[outreach]` in `answers.toml` from it (the template is
+at the end of `answers.example.toml`): current role and school, the school's nickname for alumni notes (ask them),
+target titles, 5-8 background bullets, skills, what makes them stand out, and 3-5 `credibility` lines: one real thing
+from their work each, written to follow "I ...", with no numbers, plus keywords that match the job titles it suits.
+
 ## Step 7 — Optional extras (ask; each is a yes/no)
 
 - **Phone alerts (ntfy):** install the free ntfy app, then the dashboard's Phone panel shows a private topic to

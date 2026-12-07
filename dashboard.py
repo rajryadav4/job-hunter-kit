@@ -800,6 +800,12 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, webapp.new_jobs(float(h) if h.replace(".", "", 1).isdigit() else None))
             if u.path == "/api/app/applying":  # the Dashboard's Currently applying panel
                 return self.send(200, webapp.applying())
+            if u.path == "/api/app/outreach/picks":  # Networking: today's outreach (networking.py)
+                import networking
+                return self.send(200, {"picks": networking.picks(), "log": networking.log()[:50]})
+            if u.path == "/api/app/outreach/prompt":
+                import networking
+                return self.send(200, {"prompt": networking.daily_prompt()})
             if u.path == "/api/app/h1b":  # the employer's H-1B filing history (career-ops' local DOL index)
                 import careerops
                 return self.send(200, careerops.h1b(q.get("company", [""])[0][:200]))
@@ -836,6 +842,14 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True, "message": m})
             if u == "/api/app/inbox/delete":
                 return self.send(200, {"ok": webapp.delete_email(str(body.get("id", "")))})
+            if u == "/api/app/outreach/teams":  # Claude reads today's postings for the hiring team
+                import networking
+                n = networking.find_teams()
+                return self.send(200, {"ok": True, "message": f"Hiring team found for {n} role(s)" if n else "Every pick already has its team"})
+            if u == "/api/app/outreach/mark":  # you contacted someone: the log keeps anyone from getting two messages
+                import networking
+                e = networking.mark(str(body.get("job", "")), str(body.get("person", "")), str(body.get("kind", "request"))[:20])
+                return self.send(200, {"ok": True, "message": f"Logged: {e['person']}"})
             if u == "/api/app/outreach":
                 return self.send(200, {"ok": True, **webapp.outreach(str(body.get("company", "")), str(body.get("title", "")))})
         except ValueError as e:

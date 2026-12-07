@@ -398,3 +398,22 @@ special = "why_company"
 [[rule]]
 match = "cover letter"
 special = "cover_letter_text"
+[outreach]
+# Daily outreach (Networking tab): filled from the master resume bank at setup (SETUP_FOR_CLAUDE.md step 6).
+# Notes use the credibility lines: one real thing from your work each, no metrics, no links, no referral ask.
+current = "TODO"            # e.g. "MS Computer Science student at <school>; earlier Software Engineer at <company>"
+level = "Intern / co-op"
+target_titles = []          # the exact titles you want
+skip_titles = ["Senior", "Staff", "Principal", "Lead", "Manager", "Director"]
+max_years = 2
+cities = "Anywhere in the U.S., or remote U.S."
+sponsorship = "TODO"        # e.g. "U.S. citizen" or "F-1 student; work authorized through CPT/OPT"
+domains = []
+pay_floor = "TODO"
+school = "TODO"
+school_nickname = ""        # e.g. "Husky": alumni notes open with "fellow <nickname> here!"
+time_zone = "TODO"
+background = []             # 5-8 real bullets from your resume
+skills = "TODO"
+standout = "TODO"
+credibility = []            # { text = "built ... (no numbers)", keywords = ["words", "that", "match", "job titles"] }

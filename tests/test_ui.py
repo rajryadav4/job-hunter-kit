@@ -140,3 +140,12 @@ ok("pastel(typeof i === \"number\"" in js and ".map(jobCard)" in js, "each job c
 ok("--tint-" in css.split(".addcard .top{")[1][:120], "the Add your own link card has its own soft colour")
 ok(all(e in html for e in ("🏠", "💼", "🔎", "⚡", "📊", "🤝", "👤", "⏱️", "⚙️")), "every tab has its emoji")
 ok(all('class="em" aria-hidden="true"' in a for a in re.findall(r'<a href="#\w+" data-route="\w+">.*?</a>', html)), "tab emojis are hidden from screen readers")
+
+import shutil, subprocess, tempfile
+node = shutil.which("node") or next((p for p in ("/opt/homebrew/bin/node", "/usr/local/bin/node") if os.path.exists(p)), None)
+if node:
+    scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as fh:
+        fh.write("\n;\n".join(scripts))
+    r = subprocess.run([node, "--check", fh.name], capture_output=True, text=True)
+    ok(r.returncode == 0, f"the page's script has no syntax errors {r.stderr.strip()[:200]}")

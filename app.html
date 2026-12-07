@@ -158,6 +158,13 @@ tbody tr:hover td{background:var(--soft)}
 .kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:13.5px}
 .kv dt{color:var(--muted)} .kv dd{margin:0}
 .jd-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.opicks{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px}
+.opick{padding:16px 18px;display:grid;gap:10px}
+.opick .top{display:flex;gap:12px;align-items:flex-start}
+.opick .team{border-radius:10px;padding:8px 10px;font-size:13px}
+.onote{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;display:grid;gap:4px}
+.onote .between{gap:6px}
+@media (max-width:560px){.opicks{grid-template-columns:1fr}}
 .fmtlist{display:grid;gap:8px}
 .fmt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
 .fmt:has(input:checked){border-color:#111111;background:var(--soft)}
@@ -436,7 +443,7 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
       </div>
       <div class="small muted" id="coStatus" style="margin-top:12px">Loading…</div>
     </div>
-    <div class="between" style="margin:24px 0 12px"><h2>🧭 Found by career-ops</h2><span class="muted small" id="coCount"></span></div>
+    <div class="between" style="margin:24px 0 12px"><h2>🧭 Found by career-ops</h2><span class="muted small" id="findCount"></span></div>
     <div class="grid" id="coGrid"></div>
   </section>
 
@@ -501,7 +508,20 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
 
   <!-- ================= NETWORKING ================= -->
   <section data-view="network" hidden>
-    <div class="between" style="margin-bottom:14px"><h2>Networking</h2><span class="muted small">Public links only · drafts by Claude when you ask</span></div>
+    <div class="card hero">
+      <span class="eyebrow">🎯 Today's outreach</span>
+      <h1>Reach the team that's hiring, not a random employee.</h1>
+      <p class="muted" style="max-width:760px;margin:0">Your best fresh roles, each with its hiring team (read from the posting), LinkedIn searches for the
+        hiring manager and two teammates in that city, and a short note from your own work. You open the search, pick the person and send it yourself;
+        the log keeps anyone from getting two messages.</p>
+      <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:14px">
+        <button class="btn dark" id="findTeams">👥 Find hiring teams with Claude</button>
+        <button class="btn" id="dailyPrompt">📋 Copy the daily prompt</button>
+        <span class="small muted" id="outNote"></span>
+      </div>
+    </div>
+    <div class="opicks" id="outPicks"></div>
+    <div class="between" style="margin:26px 0 14px"><h2>🏢 Companies you applied to</h2><span class="muted small">Public links only · drafts by Claude when you ask</span></div>
     <div class="net">
       <div><div class="muted small" style="margin:0 0 8px 10px" id="coCount"></div><input class="text" id="coSearch" placeholder="Search companies…" style="margin-bottom:8px"><div class="colist" id="coList"></div></div>
       <div id="coMain"></div>
@@ -1252,7 +1272,7 @@ async function renderFind() {
       const r = await post("/api/run", {task: "careerops", everywhere, days: coDays}); toast(r.message === "started" ? "Searching with career-ops" : r.message || r.error);
       if (r.ok) { await loadState(); renderFind(); watchFind(); } }; });
   const js = (D.jobs?.jobs || []).filter(j => j.source === "career-ops");
-  $("#coCount").textContent = `${js.length} rated match${js.length === 1 ? "" : "es"}`;
+  $("#findCount").textContent = `${js.length} rated match${js.length === 1 ? "" : "es"}`;
   $("#coGrid").innerHTML = js.length ? js.map(jobCard).join("")
     : `<div class="empty" style="grid-column:1/-1"><b>No career-ops matches yet</b><br>${c.unrated ? "Its new jobs are waiting for a rating." : "Run a search above."}</div>`;
   bindCards($("#coGrid"));
@@ -1462,7 +1482,52 @@ function pasteModal() {
 
 /* ---------- networking ---------- */
 let CO = [], coSel = null;
+/* ---------- networking: today's outreach (networking.py) ---------- */
+let OUTR = null;
+const copyText = t => { try { navigator.clipboard.writeText(t); toast("Copied"); } catch { toast("Select the text and copy it"); } };
+async function renderOutreach() {
+  try { OUTR = await get("/api/app/outreach/picks"); } catch (e) { $("#outPicks").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const P = OUTR.picks;
+  $("#outNote").textContent = `${P.length} role${P.length === 1 ? "" : "s"} today · ${OUTR.log.filter(x => x.status === "sent").length} people contacted so far`;
+  $("#outPicks").innerHTML = P.length ? P.map((p, i) => {
+    const t = p.team || {}, teamLine = t.team ? `<b>${esc(t.team)}</b>${[t.function, t.location, t.reports_to && "works with " + t.reports_to].filter(Boolean).map(x => " · " + esc(x)).join("")}${t.from === "guess" ? " <span class=\"muted\">(guessed from the posting; Claude can confirm)</span>" : ""}`
+      : t.from === "posting" ? `<span class="muted">The posting doesn't name the team${t.location ? " (office: " + esc(t.location) + ")" : ""}; the searches use the role and city</span>`
+      : `<span class="muted">Not identified yet: tap Find hiring teams</span>`;
+    const age = p.hours == null ? "" : p.hours < 1 ? "just posted" : p.hours < 48 ? `${Math.round(p.hours)} h ago` : `${Math.round(p.hours / 24)} days ago`;
+    const cpt = p.cpt_opt === "Accepted" ? "🎓 CPT/OPT ✅" : p.cpt_opt.startsWith("Unclear") ? "🎓 CPT/OPT ⚠️" : "🎓 CPT/OPT not mentioned";
+    const icons = {"Hiring manager": "👤", "Team members": "👥", "Alumni": "🎓", "Hiring posts": "📣"};
+    return `<article class="card opick" data-op="${i}">
+      <div class="top">${avatar(p.company, 40)}<div style="flex:1;min-width:0"><b>${esc(p.title)}</b>
+        <div class="muted small">${esc(p.company)} · ${esc(p.location || "location not listed")}${age ? " · " + age : ""}</div>
+        <div class="small" style="margin-top:3px">⭐ ${p.fit}/10 · ${cpt}${p.applied ? " · ✅ applied" : ""}</div></div>
+        <a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Posting ↗</a></div>
+      <div class="team" style="background:${pastel(i)}">👥 Hiring team: ${teamLine}</div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">${Object.entries(p.links).map(([k, v]) => `<a class="chip" href="${esc(v)}" target="_blank" rel="noopener">${icons[k] || "🔗"} ${esc(k)} ↗</a>`).join("")}</div>
+      ${p.notes.map((n, j) => `<div class="onote"><div class="between"><b class="small">${esc(n.kind)}</b><span class="row" style="gap:6px"><span class="small muted">${n.text.length} chars</span><button class="btn sm" data-copy="${i}:${j}">Copy</button></span></div><span>${esc(n.text)}</span></div>`).join("")}
+      <div class="small">${p.contacted.length ? "Contacted: " + p.contacted.map(c => `<b>${esc(c.person)}</b> (${esc(c.kind)}, ${esc(c.date)})`).join(", ") : '<span class="muted">No one contacted for this role yet. Aim for the hiring manager and two teammates.</span>'}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><input class="text" data-person="${i}" placeholder="Name of the person you contacted" style="flex:1;min-width:180px">
+        <select class="text" data-kind="${i}" style="width:auto"><option value="request">Connection request</option><option value="dm">DM</option></select>
+        <button class="btn sm dark" data-mark="${i}">✓ Mark contacted</button></div>
+    </article>`; }).join("")
+    : `<div class="empty"><b>No roles to reach out about today</b><br>New matches come in with the hourly check; picks need a rating of your list's minimum or better and a posting from the last two weeks.</div>`;
+  $$("[data-copy]").forEach(b => b.onclick = () => { const [i, j] = b.dataset.copy.split(":").map(Number); copyText(P[i].notes[j].text); });
+  $$("[data-mark]").forEach(b => b.onclick = async () => { const i = +b.dataset.mark, person = $(`[data-person="${i}"]`).value.trim();
+    if (!person) return toast("Write the person's name first");
+    const r = await post("/api/app/outreach/mark", {job: P[i].id, person, kind: $(`[data-kind="${i}"]`).value});
+    toast(r.message || r.error); if (r.ok) renderOutreach(); });
+}
+$("#findTeams").onclick = async () => { const b = $("#findTeams"); b.disabled = true; b.textContent = "👥 Reading the postings…";
+  const r = await post("/api/app/outreach/teams", {}); b.disabled = false; b.textContent = "👥 Find hiring teams with Claude";
+  toast(r.message || r.error); renderOutreach(); };
+$("#dailyPrompt").onclick = async () => { let r; try { r = await get("/api/app/outreach/prompt"); } catch (e) { return toast(e.message); }
+  openModal(`<div class="pad"><div class="between"><h3>📋 Daily outreach prompt</h3><button class="xbtn" data-close aria-label="Close">✕</button></div>
+    <p class="muted small" style="margin:6px 0 10px">The guide's daily task with your details filled in from your master resume. Paste it into a Claude scheduled task (3 times a day) if you want Claude to do the LinkedIn steps in its own browser; it sends nothing until you reply "send".</p>
+    <textarea class="text" id="dpText" style="min-height:360px;font:12.5px/1.5 ui-monospace,Menlo,monospace" readonly>${esc(r.prompt)}</textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn black" id="dpCopy">Copy</button></div></div>`, "wide");
+  $("#dpCopy").onclick = () => { $("#dpText").select(); copyText(r.prompt); }; };
+
 async function renderNetwork() {
+  renderOutreach();
   try { CO = (await get("/api/app/companies")).companies; } catch (e) { $("#coMain").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   $("#coCount").textContent = `Applied · ${CO.length} companies`;
   if (!coSel && CO.length) coSel = CO[0].company;

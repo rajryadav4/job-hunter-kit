@@ -1412,7 +1412,7 @@ async function renderFind() {
   const js = filtered((D.jobs?.jobs || []).filter(j => j.source === "career-ops"));
   $("#findCount").textContent = `${js.length} rated match${js.length === 1 ? "" : "es"}`;
   $$(".searchbox").forEach(b => { if (!b.firstChild) bindSearch(b); });
-  $("#coGrid").innerHTML = js.length ? js.map(jobCard).join("")
+  $("#coGrid").innerHTML = js.length ? js.map(jobCard).join("") : !D.jobs ? `<div class="empty" style="grid-column:1/-1">Loading…</div>`
     : `<div class="empty" style="grid-column:1/-1"><b>No career-ops matches yet</b><br>${c.unrated ? "Its new jobs are waiting for a rating." : "Run a search above."}</div>`;
   bindCards($("#coGrid"));
   renderAshby();
@@ -1434,7 +1434,7 @@ async function renderAshby() {  // Find jobs: the Ashby company list and what it
     if (r.ok) { await loadState(); renderFind(); watchFind(); } };
   const js = filtered((D.jobs?.jobs || []).filter(j => j.source === "Ashby"));
   $("#abCount").textContent = `${js.length} job${js.length === 1 ? "" : "s"} with your filters`;
-  $("#abGrid").innerHTML = js.length ? js.slice(0, 60).map(jobCard).join("")
+  $("#abGrid").innerHTML = js.length ? js.slice(0, 60).map(jobCard).join("") : !D.jobs ? `<div class="empty" style="grid-column:1/-1">Loading…</div>`
     : `<div class="empty" style="grid-column:1/-1"><b>No Ashby jobs with your filters</b><br>Run a search above, or loosen the filters.</div>`;
   bindCards($("#abGrid"));
 }

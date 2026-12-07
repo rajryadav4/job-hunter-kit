@@ -149,29 +149,25 @@ def browse_card(e, st=None, applied=None, docs=True):
             "board_only": bool(e.get("board_only")), "docs": _docs(tailor.folder_for(e)) if docs else None,
             "type": job_type(e), "fields": job_fields(e), "region": _region(e), "facts": facts, "season": season(e),
             "note": e.get("eligibility_note") or e.get("blocked") or "",
+            "applied": bool(e.get("taken")) or bool(applied and ledger.in_index(applied, e.get("company", ""), e.get("title", ""), e.get("url", ""))),
+            "closed": bool(e.get("closed")),
             "description": re.sub(r"\s+", " ", e.get("description") or "")[:300]}
 
 
-def jobs_feed(limit=5000):
-    """Every job the search found that you haven't applied to or passed on, best match first, each with its match
-    rating (Claude's, or an estimate until Claude rates it) and the tags Browse jobs filters by: job type, field,
-    region, hours since posting, CPT/OPT, citizenship, pay, workplace, company and where it was found. Nothing is
-    hidden for you: the filters on the page decide what you see."""
-    import tomllib
+def jobs_feed(limit=None):
+    """Every job the search found, best match first, except ones you passed on: applied, closed, old and not-eligible
+    jobs stay too, labelled. Each has its match rating (Claude's, or an estimate until Claude rates it) and the tags
+    Browse jobs filters by: job type, field, region, hours since posting, CPT/OPT, citizenship, pay, workplace, company,
+    where it was found, applied and closed. Nothing is hidden for you: the filters on the page decide what you see."""
     pool, st = shortlist.load(), shortlist.settings()
-    keep_days = float(tomllib.loads((ROOT / "config.toml").read_text()).get("browse", {}).get("max_age_days", 30))
     applied = ledger.index()
     out = []
     for e in pool.values():
-        if e.get("taken") or e.get("removed") or e.get("blocked"):  # applied from the list / passed on / an apply proved it's not open to you
-            continue
-        if (ledger.age_days(e.get("posted")) or 0) > keep_days and not e.get("listed_at"):  # older than the search keeps
-            continue  # (a GitHub list's listing stays while the list has it open)
-        if ledger.in_index(applied, e.get("company", ""), e.get("title", ""), e.get("url", "")):
+        if e.get("removed"):  # you passed on it
             continue
         out.append(browse_card(e, st, applied, docs=False))
     out.sort(key=lambda j: (j["score"] or 0, j.get("posted") or ""), reverse=True)
-    return {"jobs": out[:limit], "min_fit": st["min_fit"], "total": len(out), "types": JOB_TYPES,
+    return {"jobs": out[:limit] if limit else out, "min_fit": st["min_fit"], "total": len(out), "types": JOB_TYPES,
             "fields": [n for n, _ in FIELD_TAGS] + ["Other"]}
 
 
@@ -226,7 +222,7 @@ def job_detail(job_id, read=True):
 def new_jobs(hours=None):  # hours: the New jobs slider, 1 to 24
     """The New jobs tab: matches posted within the last [watch] new_tab_hours (6), best score first, each with when it
     leaves the tab. A listing with only a posting day, or none (career-ops, the GitHub lists), counts from when Job
-    Hunter first found it. Citizens-only, applied, passed and blocked jobs are left out, as in the job feed.
+    Hunter first found it. Only jobs you passed on are left out, as in the job feed (applied and closed ones are labelled).
     Returns {"jobs", "hours", "unrated", "last_check", "every_minutes"}."""
     import fetch_jobs
     import tomllib
@@ -249,15 +245,13 @@ def new_jobs(hours=None):  # hours: the New jobs slider, 1 to 24
 
     out, unrated = [], 0
     for e in pool.values():
-        if e.get("taken") or e.get("removed") or e.get("blocked"):
+        if e.get("removed"):  # you passed on it
             continue
         t, posted = when(e)
         if not t or not (-1 <= (now - t).total_seconds() / 3600 <= hours):
             continue
-        if ledger.in_index(applied, e.get("company", ""), e.get("title", ""), e.get("url", "")):
-            continue
         unrated += e.get("fit") is None
-        out.append({**browse_card(e, docs=False), "posted": t.isoformat(), "age_days": (now - t).total_seconds() / 86400,
+        out.append({**browse_card(e, applied=applied, docs=False), "posted": t.isoformat(), "age_days": (now - t).total_seconds() / 86400,
                     "hours": (now - t).total_seconds() / 3600, "leaves_at": (t + timedelta(hours=hours)).isoformat(),
                     "found_how": "posted" if posted else "found"})
     out.sort(key=lambda j: (j["score"] or 0, j["posted"]), reverse=True)

@@ -111,9 +111,13 @@ automatically, and shows everything in a private web dashboard. It runs on the M
 - New-job alerts (notify.jobs_alert): one per search, only when something new and good was found, with place, pay,
   sponsorship, age and score; their Apply button posts a request signed with JH_DASHBOARD_KEY to JH_NTFY_TOPIC-do, which
   dashboard.actions_loop handles (no Tailscale needed). Never put answers, keys or codes in an alert.
-- Browse jobs shows everything; the applicant filters it himself (Dec 2026). With [browse] collect_all = true the search keeps every
-  early-career title (intern, co-op, new grad, entry, junior) in every field and place up to [browse] max_age_days old; only
-  senior titles are dropped. Don't add hidden filters to the feed: add a filter to the page instead. Applying still checks
+- Browse jobs shows everything; the applicant filters it himself (Dec 2026, repeated firmly 2026-12-07: "don't filter jobs for me").
+  With [browse] collect_all = true the search keeps every early-career title (intern, co-op, new grad, entry, junior) in
+  every field and place, whatever its age; only senior titles are dropped (the applicant chose early-career only). Nothing leaves the
+  pool: applied jobs get `taken`, jobs off their GitHub list 3 days get `closed` (labels on the card, kept off apply runs),
+  and seen.json never hides a job (it once hid 1,497 open listings, e.g. Microsoft's CoreAI intern, screened out by an
+  older rule). Only the applicant's own Pass (`removed`) hides a job. Never add hidden filters to the feed or the search: add a
+  filter to the page instead. Applying still checks
   eligibility as before. The Muse is off: its API answers scripts with a Cloudflare bot check (never work around it).
 - the applicant's own Apply taps (the apply queue, `import_jobs.py --anyway`) skip their usual rules; only fetch_jobs.hard_stop holds them back
   (never twice, account-wall sites, U.S. citizenship / clearance / export control).

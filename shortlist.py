@@ -86,6 +86,8 @@ def top(pool=None, st=None):
     for e in pool.values():
         if e.get("taken") or e.get("removed") or e.get("blocked") or e.get("fit") is None or e["fit"] < st["min_fit"]:
             continue
+        if e.get("closed"):  # its list dropped it: kept in Browse jobs, never applied to
+            continue
         if e.get("held"):  # a new internship the hourly check (watch.py) keeps for your own tap
             continue
         if e.get("board_only") and not st["board_only"]:  # only reachable through a job board's page (Adzuna)
@@ -265,6 +267,7 @@ def refresh():
     for j in new:  # still on its list today (a GitHub list keeps a listing only while it's open)
         if j["source"].startswith("GitHub"):
             pool[j["id"]].update(listed_at=now, terms=j.get("terms") or pool[j["id"]].get("terms") or [])
+            pool[j["id"]].pop("closed", None)  # back on its list: open again
     # forget postings that are too old, closed or already applied to: they can't be applied to any more
     # (with [browse] collect_all, Browse jobs keeps them for its own "posted" filter up to [browse] max_age_days, and a
     # GitHub list's listing while the list still has it open)
@@ -273,11 +276,13 @@ def refresh():
     applied = ledger.index()
     for k, e in list(pool.items()):
         age = ledger.age_days(e.get("posted"))
-        if b.get("collect_all") and e.get("listed_at"):
-            gone = (ledger.age_days(e["listed_at"]) or 0) > 3  # off its list for 3 days: closed
-        else:
-            gone = age is not None and age > keep_days
-        if gone or ledger.in_index(applied, e["company"], e["title"], e["url"]):
+        if b.get("collect_all"):  # every job stays in Browse jobs; you filter them there
+            if e.get("listed_at") and (ledger.age_days(e["listed_at"]) or 0) > 3 and not e.get("closed"):
+                e["closed"] = e["listed_at"]  # off its GitHub list for 3 days: labelled closed, never applied to
+            if ledger.in_index(applied, e["company"], e["title"], e["url"]):
+                e["taken"] = True  # labelled applied
+            continue
+        if (age is not None and age > keep_days) or ledger.in_index(applied, e["company"], e["title"], e["url"]):
             del pool[k]
     save(pool)
     lst = rate_unrated(pool, st, c)

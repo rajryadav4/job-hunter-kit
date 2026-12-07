@@ -1027,13 +1027,13 @@ const POSTED = [[0, "Any time"], [1, "Last hour"], [6, "Last 6 hours"], [24, "La
 const MINS = [[0, "Any match"], [50, "50%+"], [60, "60%+"], [70, "70%+"], [80, "80%+"], [90, "90%+"]];
 const REGIONS = [["", "Anywhere"], ["U.S.", "United States"], ["Remote", "Remote (U.S.)"], ["Outside U.S.", "Outside the U.S."]];
 const F_DEFAULT = {terms: [], where: "", region: "U.S.", types: ["Internship & co-op"], fields: CS_FIELDS.slice(), posted: 0, workplace: "",
-  min: 0, pay: false, cpt: false, noCitizens: true, rated: false, saved: false, company: "", sources: [], seasons: [], sort: "match"};
+  min: 0, pay: false, cpt: false, noCitizens: true, hideDone: false, rated: false, saved: false, company: "", sources: [], seasons: [], sort: "match"};
 const F = Object.assign(JSON.parse(JSON.stringify(F_DEFAULT)), store.get("jh-filters-v2", {}));
 const saveF = () => store.set("jh-filters-v2", F);
 const lbl = (list, v) => (list.find(x => x[0] === v) || list[0])[1];
 const many = (arr, all) => arr.length === 0 || arr.length === all.length ? "" : arr.length === 1 ? arr[0] : `${arr[0]} +${arr.length - 1}`;
 function nFilters() {  // how many filters are on (the All filters chip shows it)
-  return [F.where, F.region, F.types.length, F.fields.length, F.posted, F.workplace, F.min, F.pay, F.cpt, F.noCitizens, F.rated, F.saved, F.company, F.sources.length, F.seasons.length].filter(Boolean).length;
+  return [F.where, F.region, F.types.length, F.fields.length, F.posted, F.workplace, F.min, F.pay, F.cpt, F.noCitizens, F.hideDone, F.rated, F.saved, F.company, F.sources.length, F.seasons.length].filter(Boolean).length;
 }
 const SEASON_ORDER = {Winter: 0, Spring: 1, Summer: 2, Fall: 3};
 function SEASONS() {  // every term the jobs name ("Summer 2027", "Fall 2026"...), soonest first, then "Not listed"
@@ -1103,6 +1103,7 @@ function matches(j) {  // true when a job passes every filter you set
   if (F.pay && !(j.facts?.pay || "").startsWith("Paid")) return false;
   if (F.cpt && j.facts?.cpt_opt !== "Accepted") return false;
   if (F.noCitizens && j.facts?.citizens_only) return false;
+  if (F.hideDone && (j.applied || j.closed)) return false;
   if (F.rated && !j.rated) return false;
   if (F.saved && !j.saved) return false;
   if (F.company && !low(j.company).includes(low(F.company))) return false;
@@ -1125,7 +1126,7 @@ function allFilters() {  // the All filters panel: quick picks and every filter 
   const sources = [...new Set(all.map(j => String(j.source || "").replace(/^GitHub .*/, "GitHub lists")))].sort();
   const sec = (key, title, value, body) => `<details class="fsec" data-sec="${key}"><summary><span>${title}</span><span class="small muted">${esc(value)}</span></summary><div class="fbody">${body}</div></details>`;
   const draw = () => {
-    const quick = [["pay", "💵 Lists pay"], ["cpt", "🎓 CPT/OPT accepted"], ["noCitizens", "🛂 Hide citizens-only"], ["rated", "⭐ Rated by Claude"], ["saved", "🔖 Saved"]];
+    const quick = [["pay", "💵 Lists pay"], ["cpt", "🎓 CPT/OPT accepted"], ["noCitizens", "🛂 Hide citizens-only"], ["hideDone", "✅ Hide applied & closed"], ["rated", "⭐ Rated by Claude"], ["saved", "🔖 Saved"]];
     $("#drawerBd").innerHTML = `<input class="text" id="fSearch" placeholder="Search filters, e.g. remote, pay, field" style="margin-bottom:12px">
       <div class="small muted" style="letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Quick picks</div>
       <div class="chips" style="margin-bottom:14px"><button class="chip ${F.workplace === "Remote" ? "on" : ""}" data-q="remote">🏠 Remote</button>
@@ -1185,7 +1186,7 @@ function jobCard(j, i) {
       <div class="skills">${(j.matched || []).slice(0, 6).map(s => `<span>${esc(s)}</span>`).join("")}</div>
       <div class="acts"><button data-save aria-pressed="${j.saved}">🔖 ${j.saved ? "Saved" : "Save"}</button><button data-details>📄 Details</button></div>
     </div>
-    <div class="foot">${avatar(j.company)}<div class="co"><b>${esc(j.company)}</b><span>${esc(j.source)}${j.applied ? " · ✅ applied" : ""}${j.ready ? " · resume ready" : ""}${j.held ? " · waiting for your OK" : ""}</span></div>
+    <div class="foot">${avatar(j.company)}<div class="co"><b>${esc(j.company)}</b><span>${esc(j.source)}${j.applied ? " · ✅ applied" : ""}${j.closed ? " · 🔒 closed" : ""}${j.ready ? " · resume ready" : ""}${j.held ? " · waiting for your OK" : ""}</span></div>
       <button class="btn sm" data-pass>Pass</button>${isQueued(j) ? '<button class="btn sm" data-apply disabled>Queued</button>' : '<button class="btn sm black" data-apply>Apply</button>'}</div>
   </article>`;
 }

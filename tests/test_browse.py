@@ -24,7 +24,7 @@ ok(not F.title_ok("Senior Software Engineer Intern Mentor", s) and not F.title_o
    "collect mode: senior and plain experienced titles stay out")
 ok(F.score(job("Mechanical Engineering Intern"), s) >= 1, "collect mode: kept whatever its place or field")
 ok(F.score(job("Software Engineer Intern"), s) > F.score(job("Mechanical Engineering Intern"), s), "your keywords still rank jobs higher")
-ok(F.score(job("Data Intern", posted=iso(45)), s) == 0, "older than [browse] max_age_days: left out")
+ok(F.score(job("Data Intern", posted=iso(400)), s) >= 1, "collect mode: kept however old (you filter by Posted on the page)")
 ok(F.score(job("Staff Engineer", source="GitHub: lists"), s) == 0, "a senior title leaves even from the GitHub lists")
 ok(F.score(job("Data Intern", source="GitHub SimplifyJobs", posted=iso(90)), s) >= 1, "a GitHub list's open listing stays however old")
 listing = [{"title": "SWE Intern", "company_name": "Acme", "locations": ["Austin, TX"], "url": "https://x.example/1", "date_posted": 1700000000,
@@ -74,6 +74,9 @@ ok("All filters" in flt and "Clear all" in flt and "function allFilters" in flt 
 ok("F.noCitizens && j.facts?.citizens_only" in flt, "Hide citizens-only uses the posting's citizens-only fact, not a word match")
 ok("function SEASONS" in flt and 'chipDD("seasons"' in flt and 'sec("season", "Season"' in flt and "F.seasons.includes(\"Not listed\")" in flt,
    "a Season filter (Summer 2027, Fall 2026..., Not listed) in the chip row and All filters")
+ok('"hideDone"' in flt and "F.hideDone && (j.applied || j.closed)" in flt and "hideDone: false" in flt,
+   "a Hide applied & closed quick pick, off unless you turn it on")
+ok('j.closed ? " · 🔒 closed"' in html, "a closed job's card says so")
 ok("jh-filters-v2" in flt, "your filters are remembered")
 ok(all("filtered(" in html.split(f"function {fn}()")[1][:4000] for fn in ("renderNew", "renderFind")),
    "New jobs and Find jobs use the same filters")

@@ -55,8 +55,8 @@ ok(webapp.job_detail("nope") is None, "details of a job that's gone: nothing")
 ok(webapp.save_job("b" * 40), "Save a job")
 s = webapp.saved_jobs()["jobs"]
 ok([j["company"] for j in s] == ["Beta", "Eta"] or [j["company"] for j in s] == ["Eta", "Beta"], f"Saved: every saved job ({[j['company'] for j in s]})")
-ok(any(j["company"] == "Eta" for j in s) and not any(j["company"] == "Eta" for j in webapp.jobs_feed()["jobs"]),
-   "a saved job stays in Saved after it's too old for your matches")
+ok(any(j["company"] == "Eta" for j in s) and any(j["company"] == "Eta" for j in webapp.jobs_feed()["jobs"]),
+   "an old job stays in Saved and in Browse jobs (nothing is dropped for its age)")
 webapp.save_job("b" * 40, False)
 ok(not any(j["company"] == "Beta" for j in webapp.saved_jobs()["jobs"]), "unsave: it leaves Saved")
 

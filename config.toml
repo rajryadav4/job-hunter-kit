@@ -250,8 +250,9 @@ tailor_timeout_minutes = 30
 [browse]
 # Browse jobs shows every job the search finds and you filter it yourself (type, field, place, posted, work
 # authorization, pay, match). collect_all = true: the search keeps every early-career role (internship, co-op, new
-# grad, entry level, junior) in every field and place; only senior titles and postings older than max_age_days
-# leave. Applying still checks your rules (eligibility, never twice). false = the older, narrower search.
+# grad, entry level, junior) in every field, place and age; only senior titles leave. Nothing is removed: applied and
+# closed jobs stay, labelled (filter them on the page). Applying still checks your rules (eligibility, never twice).
+# false = the older, narrower search, which drops postings older than max_age_days.
 collect_all = true
 max_age_days = 30
 

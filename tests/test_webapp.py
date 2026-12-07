@@ -24,11 +24,12 @@ pool = {
 shortlist.save(pool)
 f = webapp.jobs_feed()
 titles = [j["title"] for j in f["jobs"]]
-ok(titles == ["Software Engineer Intern", "Data Intern", "Unrated Intern"], f"feed: every job up to 30 days old, best match first; older ones left out ({titles})")
-ok([j["rated"] for j in f["jobs"]] == [True, True, False] and 15 <= f["jobs"][2]["score"] <= 85, "a job Claude hasn't rated yet shows an estimated match")
-a = f["jobs"][0]
-ok(a["workplace"] == "Hybrid" and a["pay"].startswith("$40") and a["on_list"] and not f["jobs"][1]["on_list"]
-   and f["jobs"][1]["workplace"] == "Remote", f"cards: workplace, pay and whether it's on the list ({a['workplace']}, {a['pay']})")
+ok(titles == ["Old Intern", "Software Engineer Intern", "Data Intern", "Unrated Intern"],
+   f"feed: every job, however old, best match first; nothing left out ({titles})")
+ok([j["rated"] for j in f["jobs"]] == [True, True, True, False] and 15 <= f["jobs"][3]["score"] <= 85, "a job Claude hasn't rated yet shows an estimated match")
+a, b = f["jobs"][1], f["jobs"][2]
+ok(a["workplace"] == "Hybrid" and a["pay"].startswith("$40") and a["on_list"] and not b["on_list"]
+   and b["workplace"] == "Remote", f"cards: workplace, pay and whether it's on the list ({a['workplace']}, {a['pay']})")
 ok(webapp.save_job("a" * 40) and shortlist.load()["a" * 40].get("saved") and webapp.save_job("a" * 40, False)
    and not shortlist.load()["a" * 40].get("saved"), "Save and unsave a job")
 ok(webapp.pass_job("b" * 40) and not any(j["company"] == "Beta" for j in webapp.jobs_feed()["jobs"]), "Pass: the job leaves the feed for good")
@@ -57,8 +58,19 @@ job_e = {"title": "AI Intern", "company": "Epsilon", "url": "https://jobs.exampl
 job_f = {"title": "AI Intern", "company": "Acme", "url": "https://jobs.example.com/a"}
 head = import_jobs.write_result("1 link", 2, [], [(job_e, 'only for undergraduates ("Currently pursuing Bachelor\'s")'),
                                                  (job_f, "the page didn't load")], [], {}, False)
-ok("degree level" in head and not any(j["company"] == "Epsilon" for j in webapp.jobs_feed()["jobs"])
-   and not any(e["company"] == "Epsilon" for e in shortlist.top()), "not open to your degree level: it leaves the feed and the list")
+ep = [j for j in webapp.jobs_feed()["jobs"] if j["company"] == "Epsilon"]
+ok("degree level" in head and ep and "undergraduates" in ep[0]["note"] and not any(e["company"] == "Epsilon" for e in shortlist.top()),
+   "not open to your degree level: it stays in the feed with the reason, and leaves the apply list")
+
+# ---- nothing leaves Browse jobs: applied and closed jobs stay, labelled, and never go to an apply run
+shortlist.save({**shortlist.load(), "g" * 40: {"id": "g" * 40, "title": "Done Intern", "company": "Gee", "location": "Austin, TX",
+                "url": "https://jobs.example.com/g", "posted": iso(1), "fit": 9.5, "source": "Lever", "description": "", "taken": True},
+                "h" * 40: {"id": "h" * 40, "title": "Shut Intern", "company": "Aitch", "location": "Austin, TX",
+                "url": "https://jobs.example.com/h", "posted": iso(1), "fit": 9.5, "source": "GitHub SimplifyJobs", "description": "",
+                "closed": iso(4)}})
+fj = {j["company"]: j for j in webapp.jobs_feed()["jobs"]}
+ok(fj.get("Gee", {}).get("applied") and fj.get("Aitch", {}).get("closed"), "applied and closed jobs stay in the feed, labelled")
+ok(not any(e["company"] in ("Gee", "Aitch") for e in shortlist.top()), "...and never go to an apply run")
 ok(any(j["company"] == "Acme" for j in webapp.jobs_feed()["jobs"]), "a page that didn't load stays (it may work next time)")
 
 # ---- tracker: add, move through stages, pipeline counts, CSV export
@@ -157,7 +169,7 @@ page = urllib.request.urlopen("http://127.0.0.1:8798/").read().decode()
 ok('data-route="jobs"' in page and "Browse jobs" in page and "Tracker" in page, "/ is the new main page")
 ok('data-view="activity"' in urllib.request.urlopen("http://127.0.0.1:8798/classic").read().decode(), "/classic now opens the new page (Activity)")
 feed = json.loads(urllib.request.urlopen("http://127.0.0.1:8798/api/app/jobs").read())
-ok(feed["jobs"] and feed["jobs"][0]["company"] == "Acme", "/api/app/jobs answers")
+ok(any(j["company"] == "Acme" for j in feed["jobs"]), "/api/app/jobs answers")
 req = urllib.request.Request("http://127.0.0.1:8798/api/app/jobs/save", data=json.dumps({"id": "a" * 40}).encode(),
                              headers={"Content-Type": "application/json"})
 try:

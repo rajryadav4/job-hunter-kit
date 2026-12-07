@@ -1270,11 +1270,8 @@ def score(j, s) -> int:
     title = j["title"].lower()
     if not title or not j["url"]:
         return 0
-    if COLLECT["all"]:  # keep it whatever its place or field; only senior titles and very old postings leave
+    if COLLECT["all"]:  # keep every early-career job whatever its age, place or field; only senior titles leave
         if SENIOR_RE.search(j["title"]) or not (j["source"].startswith(("GitHub", "Adzuna")) or title_ok(j["title"], s)):
-            return 0
-        if (j["posted"] and not j["source"].startswith("GitHub")  # a GitHub list keeps a listing while it's open, however old
-                and NOW - datetime.fromisoformat(j["posted"]) > timedelta(days=COLLECT["max_age_days"])):
             return 0
         blob = f"{title} {j['description'].lower()}"
         pats = [re.compile(rf"\b{re.escape(k.lower())}(s|es|ship|ships)?\b") for k in s.get("keywords", [])]
@@ -1448,12 +1445,15 @@ def main(cfg=None, pool=False, fast=False, only=None):
     for j in all_jobs:
         if ledger.in_index(applied, j["company"], j["title"], j["url"]):
             already_applied += 1
-            continue  # never apply to the same job twice
+            if not COLLECT["all"]:
+                continue  # never apply to the same job twice
+            j["taken"] = True  # collect_all: it stays in Browse jobs, labelled applied, and never goes to an apply run
         k = same_job_key(j)
         pid = ledger.posting_id(j["url"])
         k = by_posting.setdefault(pid, k) if pid else k
-        if j["id"] in seen or k in seen:
-            continue
+        if (j["id"] in seen or k in seen) and not COLLECT["all"]:
+            continue  # with [browse] collect_all your top list (data/pool.json) remembers jobs: a "seen" mark from the
+            # older, stricter screen (account sites like Microsoft's, a field or place it skipped) must not hide one
         if k not in groups:
             groups[k] = []
             order.append(k)
@@ -1463,7 +1463,7 @@ def main(cfg=None, pool=False, fast=False, only=None):
     sel = cfg.get("selection", {})
     stats = {"scanned": len(all_jobs), "already_seen": 0, "filtered": 0, "already_applied": already_applied,
              "max_age_days": max_age(s).days}
-    stats["already_seen"] = sum(1 for j in all_jobs if j.get("id") in seen or same_job_key(j) in seen)
+    stats["already_seen"] = 0 if COLLECT["all"] else sum(1 for j in all_jobs if j.get("id") in seen or same_job_key(j) in seen)
     eligible, keys_this_run, skipped = [], set(), []
     _BOARD_JOBS.clear()
     _GUESSED.clear()

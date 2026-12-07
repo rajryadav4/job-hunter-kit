@@ -44,6 +44,18 @@ calls.clear()
 new2, _ = F.main(cfg, pool=True, fast=True)
 ok(new2 == [], "the same posting an hour later isn't new any more")
 
+# ---- a job the older, stricter screen marked "seen" (Microsoft's Eightfold site needs an account) comes back
+old = J("Microsoft", "Software Engineer Intern - CoreAI", url="https://apply.careers.microsoft.com/careers/job/1970393557114913")
+F.SOURCES = [("github", lambda c, s: [dict(old)])]
+oid = hashlib.sha1(old["url"].lower().encode()).hexdigest()
+Path("data/seen.json").write_text(json.dumps({oid: hours(5).isoformat(), F.same_job_key(old): hours(5).isoformat()}))
+got_off, _ = F.main({**cfg, "browse": {**cfg.get("browse", {}), "collect_all": False}}, pool=True)
+ok(not any(j["id"] == oid for j in got_off), "without collect_all a 'seen' job stays hidden")
+got_on, _ = F.main({**cfg, "browse": {**cfg.get("browse", {}), "collect_all": True}}, pool=True)
+ok(any(j["id"] == oid for j in got_on),
+   "with collect_all a job an older screen marked 'seen' is found again (the top list remembers jobs, not seen.json)")
+F.COLLECT.update(all=False)
+
 # ---- is the posting still open? (checked before any resume is tailored)
 os.environ.pop("JH_NO_NETWORK", None)
 real_json, real_html = F.get_json, F._get_html

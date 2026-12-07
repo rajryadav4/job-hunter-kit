@@ -262,14 +262,22 @@ def refresh():
     now = datetime.now().astimezone().isoformat(timespec="minutes")
     for j in added:
         pool[j["id"]] = {**j, "added": now, "fit": None}
-    # forget postings that are too old or already applied to: they can't be applied to any more
-    # (with [browse] collect_all, Browse jobs keeps them for its own "posted" filter up to [browse] max_age_days)
+    for j in new:  # still on its list today (a GitHub list keeps a listing only while it's open)
+        if j["source"].startswith("GitHub"):
+            pool[j["id"]].update(listed_at=now, terms=j.get("terms") or pool[j["id"]].get("terms") or [])
+    # forget postings that are too old, closed or already applied to: they can't be applied to any more
+    # (with [browse] collect_all, Browse jobs keeps them for its own "posted" filter up to [browse] max_age_days, and a
+    # GitHub list's listing while the list still has it open)
     b = c.get("browse", {})
     keep_days = float(b.get("max_age_days", 30)) if b.get("collect_all") else st["max_age_days"]
     applied = ledger.index()
     for k, e in list(pool.items()):
         age = ledger.age_days(e.get("posted"))
-        if (age is not None and age > keep_days) or ledger.in_index(applied, e["company"], e["title"], e["url"]):
+        if b.get("collect_all") and e.get("listed_at"):
+            gone = (ledger.age_days(e["listed_at"]) or 0) > 3  # off its list for 3 days: closed
+        else:
+            gone = age is not None and age > keep_days
+        if gone or ledger.in_index(applied, e["company"], e["title"], e["url"]):
             del pool[k]
     save(pool)
     lst = rate_unrated(pool, st, c)

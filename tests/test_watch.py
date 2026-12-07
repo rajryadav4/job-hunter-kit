@@ -110,6 +110,15 @@ src = Path("auto_apply.py").read_text()
 ok("folders = approval.unheld(folders)" in src, "...the same filter auto_apply's unattended run uses")
 approval.approve(["heldco"])
 ok(not approval.is_held(held) and "heldco" in [f.name for f in approval.approved()], "your Approve tap releases it to be sent")
+ok([f.name for f in approval.to_send()] == ["heldco"], "an approved one not yet sent is due for the apply queue")
+items = approval.queue_items(approval.to_send())
+ok(items == [{"url": "https://x.example/heldco", "title": "Data Intern", "company": "heldco"}] and approval.to_send() == [],
+   "it goes to the apply queue once, with its link (the resume already made is reused)")
+import dashboard as _d, inspect as _i
+src = _i.getsource(_d.H.do_POST)
+ok('if body.get("now") or not approval.batch():' in src and "send_approved()" in src and "start_task(\"approved\")" not in src,
+   "Apply / OK on the table sends through the apply queue at once: never lost when something else is running")
+ok("approval.to_send()" in _i.getsource(_d.queue_loop), "anything you OK'd earlier and that wasn't sent is queued by itself")
 
 # ---- one check, end to end (mocked: no network, no Claude, no phone)
 for p in ("data/pool.json", "data/shortlist.json"):

@@ -125,6 +125,29 @@ def approve(folders, by="you on the dashboard"):
     return n
 
 
+QUEUED = "queued.flag"  # sent to the apply queue once (so an approval is never lost, and never queued twice)
+
+
+def to_send(c=None):
+    """Approved, not sent, and never handed to the apply queue: what the dashboard queues right away."""
+    return [f for f in approved(c) if not (f / QUEUED).exists()]
+
+
+def queue_items(folders):
+    """The apply queue's items for these folders (the job's link, title and company),
+    marking each as queued. The queue reuses the resume that's already there."""
+    out = []
+    for f in folders:
+        f = Path(f)
+        j, m = _load(f / "job.json"), _load(f / "manifest.json")
+        url = j.get("apply_url") or j.get("url")
+        if not url:
+            continue
+        out.append({"url": url, "title": j.get("title", ""), "company": j.get("company", "")})
+        (f / QUEUED).write_text(datetime.now().isoformat(timespec="seconds") + "\n")
+    return out
+
+
 def decline(folders):
     """You said no: these are skipped and never sent. Returns how many."""
     n = 0

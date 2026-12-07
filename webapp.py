@@ -71,6 +71,18 @@ FIELD_TAGS = [
 ]
 
 
+SEASON_RE = re.compile(r"\b(spring|summer|fall|autumn|winter)\s*'?(20\d\d|\d\d)\b", re.I)
+
+
+def season(e):
+    """The internship's term(s), e.g. ["Summer 2027"]: from a GitHub list's terms, else the title; [] when not said."""
+    got = [str(t) for t in e.get("terms") or []]
+    if not got:
+        got = [f"{m.group(1).title().replace('Autumn', 'Fall')} {m.group(2) if len(m.group(2)) == 4 else '20' + m.group(2)}"
+               for m in SEASON_RE.finditer(e.get("title", ""))]
+    return list(dict.fromkeys(got))
+
+
 def job_type(e):
     t = e.get("title", "")
     if INTERN_RE.search(t):
@@ -135,7 +147,7 @@ def browse_card(e, st=None, applied=None, docs=True):
             "held": e.get("held") or "", "on_list": fit is not None and fit >= st["min_fit"] and not e.get("held"),
             "ready": bool(shortlist.ready_folder(e)) if fit is not None and fit >= st["min_fit"] else False,
             "board_only": bool(e.get("board_only")), "docs": _docs(tailor.folder_for(e)) if docs else None,
-            "type": job_type(e), "fields": job_fields(e), "region": _region(e), "facts": facts,
+            "type": job_type(e), "fields": job_fields(e), "region": _region(e), "facts": facts, "season": season(e),
             "note": e.get("eligibility_note") or e.get("blocked") or "",
             "description": re.sub(r"\s+", " ", e.get("description") or "")[:300]}
 
@@ -153,8 +165,8 @@ def jobs_feed(limit=5000):
     for e in pool.values():
         if e.get("taken") or e.get("removed") or e.get("blocked"):  # applied from the list / passed on / an apply proved it's not open to you
             continue
-        if (ledger.age_days(e.get("posted")) or 0) > keep_days:  # older than the search keeps (the longest "Posted" choice)
-            continue
+        if (ledger.age_days(e.get("posted")) or 0) > keep_days and not e.get("listed_at"):  # older than the search keeps
+            continue  # (a GitHub list's listing stays while the list has it open)
         if ledger.in_index(applied, e.get("company", ""), e.get("title", ""), e.get("url", "")):
             continue
         out.append(browse_card(e, st, applied, docs=False))

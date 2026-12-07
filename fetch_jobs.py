@@ -334,14 +334,14 @@ def src_github(c, s):
             if j.get("active") is False or j.get("is_visible") is False:
                 continue
             terms = [str(t).lower() for t in (j.get("terms") or [])]
-            if terms and bad_terms and all(t in bad_terms for t in terms):
-                continue
+            if terms and bad_terms and all(t in bad_terms for t in terms) and not COLLECT["all"]:
+                continue  # with [browse] collect_all every open listing stays; Browse jobs' Season filter picks
             title = j.get("title") or ""
             if j.get("terms"):
                 title += f" ({', '.join(j['terms'])})"
-            out.append(job(f"GitHub {name.split('/')[0]}", j.get("company_name"), title,
-                           j.get("locations") or [], j.get("url"), to_dt(j.get("date_posted")),
-                           sponsorship=str(j.get("sponsorship") or "")))
+            out.append({**job(f"GitHub {name.split('/')[0]}", j.get("company_name"), title,
+                              j.get("locations") or [], j.get("url"), to_dt(j.get("date_posted")),
+                              sponsorship=str(j.get("sponsorship") or "")), "terms": [str(t) for t in j.get("terms") or []]})
         return out
     return per_item("GitHub", (c or {}).get("repos", []), one)
 
@@ -1273,7 +1273,8 @@ def score(j, s) -> int:
     if COLLECT["all"]:  # keep it whatever its place or field; only senior titles and very old postings leave
         if SENIOR_RE.search(j["title"]) or not (j["source"].startswith(("GitHub", "Adzuna")) or title_ok(j["title"], s)):
             return 0
-        if j["posted"] and NOW - datetime.fromisoformat(j["posted"]) > timedelta(days=COLLECT["max_age_days"]):
+        if (j["posted"] and not j["source"].startswith("GitHub")  # a GitHub list keeps a listing while it's open, however old
+                and NOW - datetime.fromisoformat(j["posted"]) > timedelta(days=COLLECT["max_age_days"])):
             return 0
         blob = f"{title} {j['description'].lower()}"
         pats = [re.compile(rf"\b{re.escape(k.lower())}(s|es|ship|ships)?\b") for k in s.get("keywords", [])]

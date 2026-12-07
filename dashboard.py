@@ -671,9 +671,26 @@ def actions_loop():
             time.sleep(30)
 
 
+def send_approved():
+    """Every application you approved (or tapped Apply on) and that isn't sent yet goes to the apply queue, which sends
+    it as soon as nothing else is running. Nothing you OK'd waits for an apply time that may never come."""
+    import approval
+    import webapp
+    try:
+        items = approval.queue_items(approval.to_send())
+        if items:
+            webapp.enqueue(items)
+        threading.Thread(target=run_queue, daemon=True).start()
+    except Exception as e:
+        print(f"approved -> apply queue: {e}")
+
+
 def queue_loop():
     while True:
         time.sleep(30)
+        import approval
+        if not approval.batch() and approval.to_send():  # approved earlier (or while something else ran): send them now
+            send_approved()
         run_queue()
 
 
@@ -1237,10 +1254,9 @@ class H(BaseHTTPRequestHandler):
             n = approval.approve(folders)
             if not n:
                 return self.send(400, {"ok": False, "message": "Pick at least one application from the table"})
-            if body.get("now"):
-                ok, msg = start_task("approved")
-                return self.send(200, {"ok": True, "message": f"Approved {n}: sending them now" if ok else
-                                       f"Approved {n}. {msg}: they go at the next apply time"})
+            if body.get("now") or not approval.batch():  # your Apply/OK: into the apply queue, sent as soon as nothing else runs
+                send_approved()
+                return self.send(200, {"ok": True, "message": f"Applying to {n}: follow them on the Dashboard, under Currently applying"})
             return self.send(200, {"ok": True, "message": f"Approved {n}: they go at the next apply time or nightly run"})
         if u == "/api/handover":  # write a handover note now
             import handover

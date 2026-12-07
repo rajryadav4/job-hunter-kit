@@ -26,8 +26,26 @@ ok(F.score(job("Mechanical Engineering Intern"), s) >= 1, "collect mode: kept wh
 ok(F.score(job("Software Engineer Intern"), s) > F.score(job("Mechanical Engineering Intern"), s), "your keywords still rank jobs higher")
 ok(F.score(job("Data Intern", posted=iso(45)), s) == 0, "older than [browse] max_age_days: left out")
 ok(F.score(job("Staff Engineer", source="GitHub: lists"), s) == 0, "a senior title leaves even from the GitHub lists")
+ok(F.score(job("Data Intern", source="GitHub SimplifyJobs", posted=iso(90)), s) >= 1, "a GitHub list's open listing stays however old")
+listing = [{"title": "SWE Intern", "company_name": "Acme", "locations": ["Austin, TX"], "url": "https://x.example/1", "date_posted": 1700000000,
+            "terms": ["Spring 2027"], "active": True},
+           {"title": "Old Intern", "company_name": "Beta", "locations": [], "url": "https://x.example/2", "active": False}]
+real_get = F.get_json
+F.get_json = lambda url: listing
+got = F.src_github({"repos": [{"name": "SimplifyJobs/Summer2027-Internships", "exclude_terms": ["Spring 2027"]}]}, s)
+ok([j["company"] for j in got] == ["Acme"] and got[0]["terms"] == ["Spring 2027"],
+   "collect mode: every open GitHub listing, whatever its term (closed ones still leave), with its terms")
 F.COLLECT.update(all=False)
+ok(F.src_github({"repos": [{"name": "SimplifyJobs/Summer2027-Internships", "exclude_terms": ["Spring 2027"]}]}, s) == [],
+   "collect mode off: exclude_terms again")
+F.get_json = real_get
 ok(not F.title_ok("Mechanical Engineering Co-op", s), "collect mode off: your title rules again")
+
+ok(webapp.season({"terms": ["Summer 2027"]}) == ["Summer 2027"] and webapp.season({"title": "Data Intern (Fall '26)"}) == ["Fall 2026"]
+   and webapp.season({"title": "Data Intern"}) == [], "season: from the list's terms, else the title")
+import inspect, shortlist
+src = inspect.getsource(shortlist.refresh)
+ok("listed_at=now" in src and '(ledger.age_days(e["listed_at"]) or 0) > 3' in src, "a GitHub listing leaves 3 days after its list drops it")
 
 ok(webapp.job_type({"title": "Software Engineering Co-op"}) == "Internship & co-op"
    and webapp.job_type({"title": "Summer Intern"}) == "Internship & co-op", "internships and co-ops are one job type")
@@ -54,6 +72,8 @@ ok(all(re.search(rf"\[{h}, \"[^\"]+\"\]", flt) for h in (1, 6, 24, 168)), "Poste
 ok("All filters" in flt and "Clear all" in flt and "function allFilters" in flt and "function filtered" in flt,
    "a chip row, All filters and Clear all")
 ok("F.noCitizens && j.facts?.citizens_only" in flt, "Hide citizens-only uses the posting's citizens-only fact, not a word match")
+ok("function SEASONS" in flt and 'chipDD("seasons"' in flt and 'sec("season", "Season"' in flt and "F.seasons.includes(\"Not listed\")" in flt,
+   "a Season filter (Summer 2027, Fall 2026..., Not listed) in the chip row and All filters")
 ok("jh-filters-v2" in flt, "your filters are remembered")
 ok(all("filtered(" in html.split(f"function {fn}()")[1][:4000] for fn in ("renderNew", "renderFind")),
    "New jobs and Find jobs use the same filters")

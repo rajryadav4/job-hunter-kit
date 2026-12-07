@@ -296,6 +296,8 @@ enabled = true
 active_days = 90     # a company counts as hiring if it posted a U.S. job this recently
 recheck_days = 7     # check the whole list again when it's older than this (about a minute)
 
+# With [browse] collect_all = true every open listing is kept, whatever its age or term (exclude_terms is then not
+# used): pick terms with Browse jobs' Season filter. A listing leaves once its list drops it (closed).
 [[sources.github.repos]]
 name = "SimplifyJobs/Summer2027-Internships"
 branch = "dev"

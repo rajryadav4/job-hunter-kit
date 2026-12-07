@@ -256,10 +256,13 @@ def refresh():
     for j in added:
         pool[j["id"]] = {**j, "added": now, "fit": None}
     # forget postings that are too old or already applied to: they can't be applied to any more
+    # (with [browse] collect_all, Browse jobs keeps them for its own "posted" filter up to [browse] max_age_days)
+    b = c.get("browse", {})
+    keep_days = float(b.get("max_age_days", 30)) if b.get("collect_all") else st["max_age_days"]
     applied = ledger.index()
     for k, e in list(pool.items()):
         age = ledger.age_days(e.get("posted"))
-        if (age is not None and age > st["max_age_days"]) or ledger.in_index(applied, e["company"], e["title"], e["url"]):
+        if (age is not None and age > keep_days) or ledger.in_index(applied, e["company"], e["title"], e["url"]):
             del pool[k]
     save(pool)
     lst = rate_unrated(pool, st, c)

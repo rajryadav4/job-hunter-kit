@@ -247,6 +247,14 @@ tailor_timeout_minutes = 30
 # ---------------------------------------------------------------
 # Sources. Remove or set to false/[] to turn one off.
 # ---------------------------------------------------------------
+[browse]
+# Browse jobs shows every job the search finds and you filter it yourself (type, field, place, posted, work
+# authorization, pay, match). collect_all = true: the search keeps every early-career role (internship, co-op, new
+# grad, entry level, junior) in every field and place; only senior titles and postings older than max_age_days
+# leave. Applying still checks your rules (eligibility, never twice). false = the older, narrower search.
+collect_all = true
+max_age_days = 30
+
 [sources]
 # Company job boards with public JSON APIs. Use the company's board name,
 # e.g. boards.greenhouse.io/stripe -> "stripe", jobs.lever.co/palantir -> "palantir",
@@ -275,7 +283,7 @@ arbeitnow = false   # European job board (mostly Germany/EU roles)
 jobicy = true
 himalayas = true
 hn_whos_hiring = true
-themuse = ["Software Engineering", "Data and Analytics"]
+themuse = []   # off: since Dec 2026 its API answers scripts with a Cloudflare bot check (403), so it finds nothing
 
 # GitHub repos in the SimplifyJobs format: Summer 2027 + off-season 2027 internships/co-ops.
 # exclude_terms drops terms that start before you're available (edit for your start date).
@@ -289,6 +297,15 @@ exclude_terms = ["Spring 2027", "Winter 2027"]
 name = "vanshb03/Summer2027-Internships"
 branch = "dev"
 exclude_terms = ["Spring 2027", "Winter 2027"]
+
+# New-grad and entry-level lists (same format): Browse jobs files them under "New grad & entry level".
+[[sources.github.repos]]
+name = "SimplifyJobs/New-Grad-Positions"
+branch = "dev"
+
+[[sources.github.repos]]
+name = "vanshb03/New-Grad-2027"
+branch = "dev"
 
 [sources.adzuna]
 # Adzuna aggregates postings from many U.S. job sites.

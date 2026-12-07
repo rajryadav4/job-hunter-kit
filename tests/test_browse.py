@@ -1,0 +1,63 @@
+import os
+JH = os.environ.get("JH_TEST_DIR", os.getcwd())
+os.chdir(JH)
+import re, subprocess, sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+sys.path.insert(0, JH)
+import fetch_jobs as F
+import webapp
+ok = lambda c, m: print(("PASS " if c else "FAIL ") + m)
+iso = lambda d: (datetime.now(timezone.utc) - timedelta(days=d)).isoformat()
+s = {"keywords": ["software", "data"], "title_must_include": ["software engineer intern"]}
+
+
+def job(title, source="Lever", posted=None, location="Toronto, Canada", description=""):
+    return {"title": title, "url": "https://jobs.example.com/x", "source": source, "posted": posted or iso(1),
+            "location": location, "description": description}
+
+
+F.COLLECT.update(all=True, max_age_days=30)
+ok(F.title_ok("Mechanical Engineering Co-op", s) and F.title_ok("New Grad Data Analyst", s) and F.title_ok("Junior Developer", s),
+   "collect mode: every early-career title in every field")
+ok(not F.title_ok("Senior Software Engineer Intern Mentor", s) and not F.title_ok("Software Engineer", s),
+   "collect mode: senior and plain experienced titles stay out")
+ok(F.score(job("Mechanical Engineering Intern"), s) >= 1, "collect mode: kept whatever its place or field")
+ok(F.score(job("Software Engineer Intern"), s) > F.score(job("Mechanical Engineering Intern"), s), "your keywords still rank jobs higher")
+ok(F.score(job("Data Intern", posted=iso(45)), s) == 0, "older than [browse] max_age_days: left out")
+ok(F.score(job("Staff Engineer", source="GitHub: lists"), s) == 0, "a senior title leaves even from the GitHub lists")
+F.COLLECT.update(all=False)
+ok(not F.title_ok("Mechanical Engineering Co-op", s), "collect mode off: your title rules again")
+
+ok(webapp.job_type({"title": "Software Engineering Co-op"}) == "Internship & co-op"
+   and webapp.job_type({"title": "Summer Intern"}) == "Internship & co-op", "internships and co-ops are one job type")
+ok(webapp.job_type({"title": "New Grad Software Engineer"}) == "New grad & entry level"
+   and webapp.job_type({"title": "Software Engineer I"}) == "New grad & entry level", "new grad and entry level")
+ok(webapp.job_type({"title": "Program Coordinator"}) == "Other", "anything else is Other")
+ok(webapp.job_fields({"title": "Mechanical Engineering Intern"}) == ["Mechanical & manufacturing"], "field: mechanical")
+ok("Software & CS" in webapp.job_fields({"title": "Backend Developer Intern"}), "field: software & CS")
+ok("Data & AI/ML" in webapp.job_fields({"title": "Machine Learning Intern"}), "field: data & AI/ML")
+ok(webapp.job_fields({"title": "Intern", "description": "Join our civil engineering team"}) == ["Civil & construction"],
+   "a title with no field reads the start of the posting")
+ok(webapp.job_fields({"title": "Intern"}) == ["Other"], "no field found: Other")
+ok(webapp._region({"location": "Remote, US"}) == "Remote" and webapp._region({"location": "Austin, TX"}) == "U.S."
+   and webapp._region({"location": "London, United Kingdom"}) == "Outside U.S." and webapp._region({"location": ""}) == "Not listed",
+   "region: remote, U.S., outside the U.S., not listed")
+ok(webapp.match_pct({"fit": 8.4, "score": 84}) == (84, True), "a rated job: Claude's match")
+ok(webapp.match_pct({"fit": None, "fit_score": 30}) == (74, False) and webapp.match_pct({"fit": None})[0] == 20,
+   "an unrated job: an estimate from shared skills, marked")
+
+html = Path("app.html").read_text()
+flt = html.split("/* ---------- filters")[1].split("/* ---------- job cards")[0]
+ok(all(f'"{x}"' in flt for x in ("Internship & co-op", "Software & CS", "Mechanical & manufacturing")), "filter choices: job type and field")
+ok(all(re.search(rf"\[{h}, \"[^\"]+\"\]", flt) for h in (1, 6, 24, 168)), "Posted: last hour, 6 hours, 24 hours, 7 days")
+ok("All filters" in flt and "Clear all" in flt and "function allFilters" in flt and "function filtered" in flt,
+   "a chip row, All filters and Clear all")
+ok("F.noCitizens && j.facts?.citizens_only" in flt, "Hide citizens-only uses the posting's citizens-only fact, not a word match")
+ok("jh-filters-v2" in flt, "your filters are remembered")
+ok(all("filtered(" in html.split(f"function {fn}()")[1][:4000] for fn in ("renderNew", "renderFind")),
+   "New jobs and Find jobs use the same filters")
+js = "\n".join(re.findall(r"<script>(.*?)</script>", html, re.S))
+p = Path(os.environ.get("TMPDIR", "/tmp")) / "jh-browse-check.js"
+p.write_text(js)
+ok(subprocess.run(["node", "--check", str(p)], capture_output=True).returncode == 0, "the page's script parses")

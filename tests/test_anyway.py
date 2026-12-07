@@ -70,9 +70,11 @@ pool = {
 }
 shortlist.save(pool)
 feed = webapp.jobs_feed()["jobs"]
-ok([j["company"] for j in feed] == ["Open"], "the job feed never shows jobs only for U.S. citizens")
-fa = feed[0]["facts"]
-ok(fa["sponsorship"] == "CPT/OPT students welcome" and fa["pay"].startswith("Paid ($40") and "citizens_only" not in fa,
+by = {j["company"]: j for j in feed}
+ok(set(by) == {"Open", "Citizens"} and by["Citizens"]["facts"]["citizens_only"],
+   "citizens-only jobs show in the feed, marked, so the filter can hide them")
+fa = by["Open"]["facts"]
+ok(fa["sponsorship"] == "CPT/OPT students welcome" and fa["pay"].startswith("Paid ($40") and not fa["citizens_only"],
    f"each job in the feed says what it says about sponsorship, citizenship and pay ({fa})")
 
 import auto_apply, dashboard, tailor

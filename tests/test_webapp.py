@@ -24,7 +24,8 @@ pool = {
 shortlist.save(pool)
 f = webapp.jobs_feed()
 titles = [j["title"] for j in f["jobs"]]
-ok(titles == ["Software Engineer Intern", "Data Intern"], f"feed: rated, young enough, best first; the old and unrated left out ({titles})")
+ok(titles == ["Software Engineer Intern", "Data Intern", "Unrated Intern"], f"feed: every job up to 30 days old, best match first; older ones left out ({titles})")
+ok([j["rated"] for j in f["jobs"]] == [True, True, False] and 15 <= f["jobs"][2]["score"] <= 85, "a job Claude hasn't rated yet shows an estimated match")
 a = f["jobs"][0]
 ok(a["workplace"] == "Hybrid" and a["pay"].startswith("$40") and a["on_list"] and not f["jobs"][1]["on_list"]
    and f["jobs"][1]["workplace"] == "Remote", f"cards: workplace, pay and whether it's on the list ({a['workplace']}, {a['pay']})")
@@ -42,10 +43,10 @@ fa.mkdir(parents=True, exist_ok=True)
 (fa / "Raj_Resume.pdf").write_bytes(b"%PDF-1.4")
 (fa / "Raj_Cover_Letter.pdf").write_bytes(b"%PDF-1.4")
 (fa / "notes.md").write_text("Format: Jake's | ATS: 61% -> 84%\n")
-d = next(j for j in webapp.jobs_feed()["jobs"] if j["company"] == "Acme")["docs"]
+d = webapp.job_detail("a" * 40, read=False)["docs"]
 ok(d and d["folder"] == fa.name and d["pdf"].endswith("Raj_Resume.pdf") and d["cover"].endswith("Cover_Letter.pdf")
    and d["ats_after"] == 84 and not d["sent"], f"a job's card carries the resume made for it ({d and d['pdf']})")
-ok(all(j["docs"] is None for j in webapp.jobs_feed()["jobs"] if j["company"] != "Acme"), "a job with no resume yet carries none")
+ok(webapp.job_detail("d" * 40, read=False)["docs"] is None, "a job with no resume yet carries none")
 
 # ---- an Apply that finds a job isn't open to you (undergrads only...): it leaves the feed and the top list
 import import_jobs

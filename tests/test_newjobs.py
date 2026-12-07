@@ -37,13 +37,13 @@ shortlist.save(pool)
 
 n = webapp.new_jobs()
 names = [j["company"] for j in n["jobs"]]
-ok(names == ["Beta", "Zeta", "Zeno"], f"New jobs: the last 6 hours only, best score first ({names})")
-ok(n["unrated"] == 1 and n["hours"] == 6, "jobs still being rated are counted, not shown")
+ok(names == ["Beta", "Zeta", "Zeno", "Delta", "Epsilon"], f"New jobs: every job from the last 6 hours, best match first ({names})")
+ok(n["unrated"] == 1 and n["hours"] == 6, "jobs still being rated are counted")
 z = next(j for j in n["jobs"] if j["company"] == "Zeta")
 ok(z["found_how"] == "found", "a posting day without a time counts from when it was first found")
 left = (datetime.fromisoformat(next(j for j in n["jobs"] if j["company"] == "Zeno")["leaves_at"]) - datetime.now(timezone.utc)).total_seconds() / 3600
 ok(3.9 < left < 4.1, f"a job posted 2 hours ago has about 4 hours left in New jobs ({left:.2f})")
-ok(not any(j["company"] in ("Gamma", "Delta") for j in n["jobs"]), "older than 6 hours, or citizens only: not in New jobs")
+ok(not any(j["company"] == "Gamma" for j in n["jobs"]), "older than 6 hours: not in New jobs")
 
 d = webapp.job_detail("a" * 40, read=False)
 ok(d["glance"] == {"Level": "Internship", "Type": "Full-time", "Workplace": "On-site", "Field": "Data Science / Analytics",
@@ -92,7 +92,7 @@ route = html.split("function route()")[1][:400]
 ok('"new"' in route and '"saved"' in route, "New jobs and Saved are routes")
 
 n3 = webapp.new_jobs(3)
-ok([j["company"] for j in n3["jobs"]] == ["Zeno"] and n3["hours"] == 3, f"the slider: posted in the last 3 hours ({[j['company'] for j in n3['jobs']]})")
+ok([j["company"] for j in n3["jobs"]] == ["Zeno", "Delta", "Epsilon"] and n3["hours"] == 3, f"the slider: posted in the last 3 hours ({[j['company'] for j in n3['jobs']]})")
 ok(webapp.new_jobs(99)["hours"] == 24 and webapp.new_jobs(0.2)["hours"] == 1, "the slider stays between 1 and 24 hours")
 ok("Gamma" in [j["company"] for j in webapp.new_jobs(24)["jobs"]], "24 hours shows the older ones too")
 

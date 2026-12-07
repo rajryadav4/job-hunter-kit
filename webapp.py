@@ -47,39 +47,120 @@ def _pay(e):
     return m.group(0).strip() if m else ""
 
 
-def jobs_feed(limit=400):
-    """Rated matches you can still apply to, best first (the top list's rules: not taken, not removed, young
-    enough, never applied), each with what the job cards show. Jobs only for U.S. citizens (or needing a clearance)
-    are never shown; each job says what its posting says about sponsorship, citizenship and pay."""
+# Browse jobs: every job carries tags you filter by yourself (nothing is hidden for you)
+JOB_TYPES = ["Internship & co-op", "New grad & entry level", "Other"]
+INTERN_RE = re.compile(r"\b(intern|interns|internship|co-?op|coop|co-operative|apprentice(ship)?|fellowship)\b", re.I)
+NEWGRAD_RE = re.compile(r"\b(new[- ]?grads?|new graduates?|graduate|entry[- ]level|junior|jr\.?|early[- ]career|university|campus|"
+                        r"associate|residency|(engineer|developer|analyst|scientist)\s*(i|1))\b", re.I)
+FIELD_TAGS = [
+    ("Software & CS", re.compile(r"software|developer|\bswe\b|\bsde\b|full[- ]?stack|back[- ]?end|front[- ]?end|\bweb\b|mobile|\bios\b|android|"
+                                 r"programm|computer science|devops|\bcloud\b|site reliability|\bsre\b|security|cyber|infrastructure|"
+                                 r"platform eng|\bqa\b|test automation|\bit\b|information technology|systems? engineer|\bapplication", re.I)),
+    ("Data & AI/ML", re.compile(r"\bdata\b|machine learning|\bml\b|\bai\b|artificial intelligence|analytic|\banalyst\b|scien(ce|tist)|"
+                                r"deep learning|\bnlp\b|computer vision|\bllm|quant", re.I)),
+    ("Product & design", re.compile(r"product (manag|design|analy)|\bpm\b|\bux\b|\bui\b|designer|user research", re.I)),
+    ("Electrical & hardware", re.compile(r"electrical|hardware|firmware|embedded|\basic\b|\bfpga\b|\brf\b|circuit|semiconductor|silicon|"
+                                         r"electronics|power systems|signal processing|\bdsp\b", re.I)),
+    ("Mechanical & manufacturing", re.compile(r"mechanical|manufactur|aerospace|automotive|industrial|process engineer|production|"
+                                              r"mechatronic|propulsion|thermal|supply chain", re.I)),
+    ("Civil & construction", re.compile(r"\bcivil\b|structural|construction|environmental|geotech|transportation eng", re.I)),
+    ("Chemical & materials", re.compile(r"chemical|chemistry|materials|polymer", re.I)),
+    ("Biomedical & health", re.compile(r"biomedical|\bbio|clinical|health|pharma|medical|life science", re.I)),
+    ("Business & finance", re.compile(r"business|financ|accounting|marketing|\bsales\b|operations|consult|human resources|\bhr\b|"
+                                      r"strategy|investment|banking|legal|recruit", re.I)),
+]
+
+
+def job_type(e):
+    t = e.get("title", "")
+    if INTERN_RE.search(t):
+        return "Internship & co-op"
+    if NEWGRAD_RE.search(t) or str(e.get("source", "")).startswith("GitHub"):  # the GitHub lists are internships or new grad
+        return "New grad & entry level"
+    return "Other"
+
+
+def job_fields(e):
+    """The fields a job belongs to, from its title (else the start of its posting): one or more of FIELD_TAGS."""
+    for text in (e.get("title", ""), f"{e.get('title', '')} {(e.get('description') or '')[:400]}"):
+        got = [name for name, rx in FIELD_TAGS if rx.search(text)]
+        if got:
+            return got
+    return ["Other"]
+
+
+def _region(e):
+    import fetch_jobs
+    place = fetch_jobs.place_text(e)
+    if re.search(r"\bremote\b", place, re.I) and not fetch_jobs.NON_US_RE.search(place):
+        return "Remote"
+    if fetch_jobs.US_RE.search(place) and not (fetch_jobs.NON_US_RE.search(place) and not fetch_jobs.US_STRONG_RE.search(place)):
+        return "U.S."
+    return "Outside U.S." if place.strip() else "Not listed"
+
+
+def _hours(e):
+    for v in (e.get("posted"), e.get("first_seen"), e.get("added")):
+        try:
+            d = datetime.fromisoformat(v)
+            d = d if d.tzinfo else d.astimezone()
+            return max(0.0, (datetime.now().astimezone() - d).total_seconds() / 3600)
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def match_pct(e):
+    """(percent, rated): Claude's rating out of 100 when it has rated the job, else an estimate from the skills it shares
+    with your master bank (fetch_jobs.profile_fit), marked as an estimate."""
+    if e.get("fit") is not None:
+        return (round(e["score"]) if e.get("score") is not None else round(e["fit"] * 10)), True
+    return max(15, min(85, round(20 + 1.8 * float(e.get("fit_score") or 0)))), False
+
+
+def browse_card(e, st=None, applied=None, docs=True):
+    """One job for Browse jobs, New jobs, Find jobs and Saved: the card's fields plus every tag the filters use."""
     import fetch_jobs
     import tailor
+    st = st or shortlist.settings()
+    facts = fetch_jobs.work_facts(e)
+    pct, rated = match_pct(e)
+    fit = e.get("fit")
+    return {"id": e["id"], "title": e.get("title", ""), "company": e.get("company", ""), "location": e.get("location", ""),
+            "url": e.get("url", ""), "apply_url": e.get("apply_url", ""), "source": e.get("source", ""),
+            "posted": e.get("posted"), "hours": _hours(e), "age_days": ledger.age_days(e.get("posted")),
+            "fit": fit, "score": pct, "rated": rated, "why": e.get("fit_why", ""), "parts": e.get("parts"),
+            "matched": e.get("matched") or e.get("matched_skills") or [], "missing": e.get("missing") or [],
+            "kind": e.get("kind", ""), "workplace": _workplace(e), "pay": _pay(e), "saved": bool(e.get("saved")),
+            "held": e.get("held") or "", "on_list": fit is not None and fit >= st["min_fit"] and not e.get("held"),
+            "ready": bool(shortlist.ready_folder(e)) if fit is not None and fit >= st["min_fit"] else False,
+            "board_only": bool(e.get("board_only")), "docs": _docs(tailor.folder_for(e)) if docs else None,
+            "type": job_type(e), "fields": job_fields(e), "region": _region(e), "facts": facts,
+            "note": e.get("eligibility_note") or e.get("blocked") or "",
+            "description": re.sub(r"\s+", " ", e.get("description") or "")[:300]}
+
+
+def jobs_feed(limit=5000):
+    """Every job the search found that you haven't applied to or passed on, best match first, each with its match
+    rating (Claude's, or an estimate until Claude rates it) and the tags Browse jobs filters by: job type, field,
+    region, hours since posting, CPT/OPT, citizenship, pay, workplace, company and where it was found. Nothing is
+    hidden for you: the filters on the page decide what you see."""
+    import tomllib
     pool, st = shortlist.load(), shortlist.settings()
+    keep_days = float(tomllib.loads((ROOT / "config.toml").read_text()).get("browse", {}).get("max_age_days", 30))
     applied = ledger.index()
     out = []
     for e in pool.values():
-        if e.get("fit") is None or e.get("taken") or e.get("removed") or e.get("blocked"):  # blocked: an apply found it ineligible
+        if e.get("taken") or e.get("removed") or e.get("blocked"):  # applied from the list / passed on / an apply proved it's not open to you
             continue
-        age = ledger.age_days(e.get("posted"))
-        if age is not None and age > st["max_age_days"]:
+        if (ledger.age_days(e.get("posted")) or 0) > keep_days:  # older than the search keeps (the longest "Posted" choice)
             continue
-        if ledger.in_index(applied, e["company"], e["title"], e["url"]):
+        if ledger.in_index(applied, e.get("company", ""), e.get("title", ""), e.get("url", "")):
             continue
-        facts = fetch_jobs.work_facts(e)
-        if facts.pop("citizens_only"):  # U.S. citizens / clearance only: not open to you, so not shown
-            continue
-        ready = bool(shortlist.ready_folder(e)) if e["fit"] >= st["min_fit"] else False
-        docs = _docs(tailor.folder_for(e))  # the resume and cover letter already made for it, if any
-        out.append({"id": e["id"], "title": e["title"], "company": e["company"], "location": e.get("location", ""),
-                    "url": e.get("url", ""), "apply_url": e.get("apply_url", ""), "source": e.get("source", ""),
-                    "posted": e.get("posted"), "age_days": age, "fit": e["fit"], "score": e.get("score"),
-                    "why": e.get("fit_why", ""), "parts": e.get("parts"), "matched": e.get("matched") or [],
-                    "missing": e.get("missing") or [], "kind": e.get("kind", ""), "workplace": _workplace(e),
-                    "pay": _pay(e), "saved": bool(e.get("saved")), "held": e.get("held") or "",
-                    "on_list": e["fit"] >= st["min_fit"] and not e.get("held"), "ready": ready,
-                    "board_only": bool(e.get("board_only")), "docs": docs, "facts": facts,
-                    "description": re.sub(r"\s+", " ", e.get("description") or "")[:1500]})
-    out.sort(key=lambda j: (j["fit"], j.get("posted") or ""), reverse=True)
-    return {"jobs": out[:limit], "min_fit": st["min_fit"], "total": len(out)}
+        out.append(browse_card(e, st, applied, docs=False))
+    out.sort(key=lambda j: (j["score"] or 0, j.get("posted") or ""), reverse=True)
+    return {"jobs": out[:limit], "min_fit": st["min_fit"], "total": len(out), "types": JOB_TYPES,
+            "fields": [n for n, _ in FIELD_TAGS] + ["Other"]}
 
 
 LEVEL_RE = [("Co-op", re.compile(r"\bco-?op\b", re.I)), ("Internship", re.compile(r"\bintern(ship)?s?\b", re.I))]
@@ -161,20 +242,13 @@ def new_jobs(hours=None):  # hours: the New jobs slider, 1 to 24
         t, posted = when(e)
         if not t or not (-1 <= (now - t).total_seconds() / 3600 <= hours):
             continue
-        facts = fetch_jobs.work_facts(e)
-        if facts.pop("citizens_only") or ledger.in_index(applied, e.get("company", ""), e.get("title", ""), e.get("url", "")):
+        if ledger.in_index(applied, e.get("company", ""), e.get("title", ""), e.get("url", "")):
             continue
-        if e.get("fit") is None:
-            unrated += 1
-            continue
-        out.append({"id": e["id"], "title": e.get("title", ""), "company": e.get("company", ""), "location": e.get("location", ""),
-                    "url": e.get("url", ""), "apply_url": e.get("apply_url", ""), "source": e.get("source", ""),
-                    "posted": t.isoformat(), "age_days": (now - t).total_seconds() / 86400, "fit": e["fit"], "score": e.get("score"),
-                    "why": e.get("fit_why", ""), "matched": e.get("matched") or [], "missing": e.get("missing") or [],
-                    "workplace": _workplace(e), "pay": _pay(e), "saved": bool(e.get("saved")), "facts": facts,
-                    "leaves_at": (t + timedelta(hours=hours)).isoformat(), "found_how": "posted" if posted else "found",
-                    "held": e.get("held") or "", "ready": False, "on_list": False, "docs": None, "description": ""})
-    out.sort(key=lambda j: (j["fit"], j["posted"]), reverse=True)
+        unrated += e.get("fit") is None
+        out.append({**browse_card(e, docs=False), "posted": t.isoformat(), "age_days": (now - t).total_seconds() / 86400,
+                    "hours": (now - t).total_seconds() / 3600, "leaves_at": (t + timedelta(hours=hours)).isoformat(),
+                    "found_how": "posted" if posted else "found"})
+    out.sort(key=lambda j: (j["score"] or 0, j["posted"]), reverse=True)
     try:
         last = json.loads((ROOT / "data" / "watch.json").read_text()).get("time")
     except Exception:
@@ -232,15 +306,8 @@ def saved_jobs():
     for e in pool.values():
         if not e.get("saved") or e.get("removed"):
             continue
-        facts = fetch_jobs.work_facts(e)
-        facts.pop("citizens_only")
-        out.append({"id": e["id"], "title": e.get("title", ""), "company": e.get("company", ""), "location": e.get("location", ""),
-                    "url": e.get("url", ""), "apply_url": e.get("apply_url", ""), "source": e.get("source", ""),
-                    "posted": e.get("posted"), "age_days": ledger.age_days(e.get("posted")), "fit": e.get("fit") or 0,
-                    "score": e.get("score"), "matched": e.get("matched") or [], "workplace": _workplace(e), "pay": _pay(e),
-                    "saved": True, "saved_at": e["saved"] if isinstance(e["saved"], str) else "", "facts": facts,
-                    "applied": ledger.in_index(applied, e.get("company", ""), e.get("title", ""), e.get("url", "")),
-                    "held": "", "ready": False, "on_list": False, "docs": None, "description": ""})
+        out.append({**browse_card(e, docs=False), "saved": True, "saved_at": e["saved"] if isinstance(e["saved"], str) else "",
+                    "applied": ledger.in_index(applied, e.get("company", ""), e.get("title", ""), e.get("url", ""))})
     out.sort(key=lambda j: j["saved_at"], reverse=True)
     return {"jobs": out}
 

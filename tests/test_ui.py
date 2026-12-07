@@ -41,8 +41,8 @@ ok(not missing, f"every API the old page used is used by app.html ({len(OLD_PAGE
 
 ACTIVITY_IDS = ["run", "codes", "handoff", "approval", "needs", "import", "results", "feed", "skipped", "list"]
 SETTINGS_IDS = ["applying", "formats", "listset", "phone", "helper", "learned", "schedule"]
-act = html.split('data-view="activity"')[1].split('data-view="settings"')[0]
-sett = html.split('data-view="settings"')[1].split("</main>")[0]
+act = html.split('<section data-view="activity"')[1].split('<section data-view="settings"')[0]
+sett = html.split('<section data-view="settings"')[1].split("</main>")[0]
 ok(all(f'id="{i}"' in act for i in ACTIVITY_IDS), "Activity has every older live panel (codes, your turn, OK, needs you, import, results, feed, list)")
 ok(all(f'id="{i}"' in sett for i in SETTINGS_IDS), "Settings has every older settings panel (applying, formats, list, phone, helper, learned, schedule)")
 ok('data-tv="sent"' in html and 'id="sentTable"' in html and "/api/followup" in html, "the tracker keeps the sent list, follow-ups and responses")
@@ -149,3 +149,8 @@ if node:
         fh.write("\n;\n".join(scripts))
     r = subprocess.run([node, "--check", fh.name], capture_output=True, text=True)
     ok(r.returncode == 0, f"the page's script has no syntax errors {r.stderr.strip()[:200]}")
+
+ok(all(f'data-atab="{t}"' in html for t in ("now", "add", "history", "list")) and all(f'data-agroup="{t}"' in html for t in ("now", "add", "history", "list")),
+   "Activity is split into section tabs: Now, Add jobs, History, Top list")
+ok("function setAtab" in html and "ATAB_OF[sub]" in html, "a link to a section (#activity/import) opens its tab")
+ok("@media (max-width:1440px)" in css and "flex-wrap:wrap;justify-content:center" in css, "the tab bar gets its own row and wraps instead of hiding tabs")

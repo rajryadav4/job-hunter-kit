@@ -216,7 +216,20 @@ def board_items(label, ats, tokens, fn):
     return out
 
 
+# Browse everything ([browse] collect_all): the search keeps every early-career role in every field and place, and
+# Browse jobs filters it. Company boards still read only early-career titles (reading every senior posting's text at
+# hundreds of companies would take hours); the GitHub lists are early-career already, so only senior titles leave.
+COLLECT = {"all": False, "max_age_days": 30}
+EARLY_RE = re.compile(r"\b(intern|interns|internship|co-?op|new[- ]?grads?|new graduates?|graduate|entry[- ]level|junior|jr\.?|"
+                      r"associate|apprentice(ship)?|university|campus|early[- ]career|residency|fellowship|student|"
+                      r"(engineer|developer|analyst|scientist)\s*(i|1)\b)", re.I)
+SENIOR_RE = re.compile(r"\b(senior|sr\.?|staff|principal|lead|director|manager|head of|vice president|vp|chief|"
+                       r"architect|distinguished)\b", re.I)
+
+
 def title_ok(title, s):
+    if COLLECT["all"]:  # every early-career title, whatever the field; Browse jobs filters the rest
+        return bool(EARLY_RE.search(title or "")) and not SENIOR_RE.search(title or "")
     return not title_reason(title, s)
 
 
@@ -1235,6 +1248,14 @@ def score(j, s) -> int:
     title = j["title"].lower()
     if not title or not j["url"]:
         return 0
+    if COLLECT["all"]:  # keep it whatever its place or field; only senior titles and very old postings leave
+        if SENIOR_RE.search(j["title"]) or not (j["source"].startswith(("GitHub", "Adzuna")) or title_ok(j["title"], s)):
+            return 0
+        if j["posted"] and NOW - datetime.fromisoformat(j["posted"]) > timedelta(days=COLLECT["max_age_days"]):
+            return 0
+        blob = f"{title} {j['description'].lower()}"
+        pats = [re.compile(rf"\b{re.escape(k.lower())}(s|es|ship|ships)?\b") for k in s.get("keywords", [])]
+        return 1 + sum(3 for p in pats if p.search(title)) + sum(1 for p in pats if p.search(blob))
     if not title_ok(j["title"], s):
         return 0
     if not location_ok(place_text(j), s):
@@ -1338,6 +1359,8 @@ def main(cfg=None, pool=False, fast=False, only=None):
     Returns (picked, skipped) where skipped jobs carry skip_category / skip_reason."""
     cfg = cfg or tomllib.loads((ROOT / "config.toml").read_text())
     P = _Quiet() if fast else progress
+    b = cfg.get("browse", {})
+    COLLECT.update(all=bool(pool and b.get("collect_all", False)), max_age_days=int(b.get("max_age_days", 30)))
     s, src_cfg = cfg["search"], cfg.get("sources", {})
     DATA.mkdir(exist_ok=True)
     REPORTS.mkdir(exist_ok=True)
@@ -1452,10 +1475,12 @@ def main(cfg=None, pool=False, fast=False, only=None):
         if j.get("via") or j.get("board_only"):
             if j.get("direct") and j.get("via"):
                 stats["direct_links"] = stats.get("direct_links", 0) + 1
-            if not location_ok(place_text(j), s, allow_blank=not j.get("direct")):
+            if not COLLECT["all"] and not location_ok(place_text(j), s, allow_blank=not j.get("direct")):
                 stats["filtered"] += 1  # the company's own posting is outside the U.S.
                 continue
         why = screen(j, cfg)
+        if why and COLLECT["all"]:  # kept for Browse jobs, with the reason as a note (applying still checks it)
+            j["eligibility_note"], why = why, ""
         if why:
             j["skip_category"], j["skip_reason"] = skip_category(why), why
             skipped.append(j)
@@ -1486,7 +1511,7 @@ def main(cfg=None, pool=False, fast=False, only=None):
             j["skip_category"], j["skip_reason"] = "Not what you asked for", j["off_focus"]
             held_back.append(j)
             continue
-        if j["kind"] == "technical" and (not TECH_ROLE_RE.search(j["title"]) or hardware_only(j["title"])):
+        if not COLLECT["all"] and j["kind"] == "technical" and (not TECH_ROLE_RE.search(j["title"]) or hardware_only(j["title"])):
             j["skip_category"], j["skip_reason"] = "Not a technical role", j["title"]
             skipped.append(j); seen[j["id"]] = NOW.isoformat()
             continue

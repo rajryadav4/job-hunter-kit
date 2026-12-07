@@ -68,7 +68,14 @@ h3{font-size:15px;font-weight:600}
 .btn.sm{padding:5px 11px;font-size:13px}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--bg);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap}
 .chip.on{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
-.chip .x{opacity:.8}
+.chip .x{opacity:.8;margin-left:2px}
+.dd .menu .ck{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:8px;font-size:13.5px;white-space:nowrap;cursor:pointer}
+.dd .menu .ck:hover{background:var(--soft)}
+.fsec{border-top:1px solid var(--line)} .fsec summary{display:flex;justify-content:space-between;gap:10px;padding:12px 2px;cursor:pointer;list-style:none;font-weight:550}
+.fsec summary::-webkit-details-marker{display:none} .fsec summary span:first-child::before{content:"›";display:inline-block;width:16px;transition:transform .15s}
+.fsec[open] summary span:first-child::before{transform:rotate(90deg)} .fbody{display:grid;gap:2px;padding:0 0 12px 16px}
+.fbody .ck{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13.5px}
+.ffoot{position:sticky;bottom:-18px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line);margin-top:8px}
 .chips{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .status{display:inline-flex;align-items:center;gap:5px;border-radius:7px;padding:1px 8px;font-size:12.5px;font-weight:500;white-space:nowrap;border:1px solid transparent}
 .status::before{font-size:11px;font-weight:700;line-height:1}
@@ -246,7 +253,18 @@ input[type=range]{accent-color:#000000}
   #trackerTools{justify-content:flex-start}.search input{font-size:16px}
   .net{grid-template-columns:1fr}.inbox{grid-template-columns:1fr}.inbox .reader{display:none}.inbox.reading .list{display:none}.inbox.reading .reader{display:block}
   th:nth-child(2),td:nth-child(2){display:none}.co-cell span{max-width:200px}.board{grid-template-columns:repeat(5,82%)}.hero{padding:20px}.hero h1{font-size:22px}}
+/* the tab bar gets its own row below 1440px, and wraps rather than hiding tabs */
+@media (max-width:1440px){.bar{height:auto;flex-wrap:wrap;padding:10px 0 8px;row-gap:8px}.right{margin-left:auto}
+  nav.tabs{order:3;flex-basis:100%;flex-wrap:wrap;justify-content:center;border-radius:18px;overflow:visible}}
 /* activity, settings, sent applications */
+.actseg{margin:4px 0 16px;flex-wrap:wrap}
+.actseg button{padding:6px 14px;font-size:13px}
+[data-view="activity"]:not([data-atab]) [data-agroup]:not([data-agroup="now"]),
+[data-view="activity"][data-atab="now"] [data-agroup]:not([data-agroup="now"]),
+[data-view="activity"][data-atab="add"] [data-agroup]:not([data-agroup="add"]),
+[data-view="activity"][data-atab="history"] [data-agroup]:not([data-agroup="history"]),
+[data-view="activity"][data-atab="list"] [data-agroup]:not([data-agroup="list"]){display:none!important}
+.stack:has(> section:not([hidden])) + #nowEmpty{display:none}
 [hidden]{display:none!important}
 .right .linkbtn[aria-current="page"]{background:var(--sel);color:var(--ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -256,14 +274,20 @@ section[data-view] [id]{scroll-margin-top:120px}
 .stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .vgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .card.need{border-color:var(--warn)} .card.turn{border-color:var(--primary);background:var(--sel)}
-.nowwhat{font-size:19px;font-weight:500;letter-spacing:-.01em;margin:8px 0 4px;overflow-wrap:anywhere}
-.stats{display:flex;flex-wrap:wrap;gap:10px}
-.stats>div{flex:1 1 110px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--muted);min-width:0}
-.stats b{display:block;font-size:20px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.nowwhat{font-size:16.5px;font-weight:500;letter-spacing:-.01em;margin:8px 0 2px;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:6px}
+.stats>div{flex:0 1 auto;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted);background:#ffffff}
+.stats b{display:inline;margin-right:4px;font-size:13px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.stats small{display:none}
 .stats .ok b{color:var(--ok)} .stats .warn b{color:var(--warn)} .stats .bad b{color:var(--bad)}
-.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
-.stage{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px;align-content:start;min-width:0}
-.stage .n{width:28px;height:28px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-weight:600;font-size:13px}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.stage{border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;display:grid;grid-template-columns:auto minmax(0,1fr);
+  align-items:center;gap:4px 8px;min-width:0;background:#ffffff}
+.stage h3{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage p,.stage .btn,.stage .linkbtn{grid-column:1/-1}
+.track:not(.steps-open) .stage p{display:none}
+.track.steps-open .stage{border-radius:12px;padding:10px 12px}
+.stage .n{width:24px;height:24px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-weight:600;font-size:12px}
 .stage.done .n{background:#000000;color:#ffffff} .stage.running .n{background:#ffffff;color:#000000;border:2px solid #000000} .stage.error .n{background:#ffffff;color:#000000;border:1px dashed #000000}
 .stage p{margin:0;font-size:12.5px;color:var(--muted)}
 .stage .btn,.stage .linkbtn{justify-self:start}
@@ -411,6 +435,7 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
       </div>
       <div class="small muted" id="newStatus" style="margin-top:12px"></div>
     </div>
+    <div class="searchbox"></div>
     <div class="between" style="margin:8px 0 12px"><h2 id="newTitle">🆕 New jobs</h2><span class="muted small" id="newNote"></span></div>
     <div class="grid" id="newGrid"></div>
   </section>
@@ -443,7 +468,8 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
       </div>
       <div class="small muted" id="coStatus" style="margin-top:12px">Loading…</div>
     </div>
-    <div class="between" style="margin:24px 0 12px"><h2>🧭 Found by career-ops</h2><span class="muted small" id="findCount"></span></div>
+    <div class="searchbox" style="margin-top:20px"></div>
+    <div class="between" style="margin:12px 0 12px"><h2>🧭 Found by career-ops</h2><span class="muted small" id="findCount"></span></div>
     <div class="grid" id="coGrid"></div>
   </section>
 
@@ -558,8 +584,8 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
         <div class="small muted" id="nowSub"></div>
         <div class="progress" id="nowBar" hidden><i style="width:0"></i></div>
       </div>
-      <p id="summary" style="margin:10px 0 0"></p>
-      <div class="stats" id="funnel" style="margin-top:14px"></div>
+      <p id="summary" class="small" style="margin:8px 0 0;color:var(--ink-2)"></p>
+      <div class="stats" id="funnel" style="margin-top:10px"></div>
       <div class="track" id="track">
         <div class="stages">
           <div class="stage" data-task="find"><span class="n" aria-hidden="true">1</span><h3>Find jobs <span class="small muted" data-st></span></h3>
@@ -573,7 +599,7 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
             <a class="linkbtn small" id="openReport" target="_blank" rel="noopener" hidden>Open report ↗</a></div>
         </div>
       </div>
-      <div class="row" style="flex-wrap:wrap;margin-top:16px">
+      <div class="row" style="flex-wrap:wrap;margin-top:12px">
         <button class="btn dark" data-run="everything">Run everything now</button>
         <button class="btn" id="stop" hidden>Stop</button>
         <button class="btn" id="stepsToggle" aria-expanded="false" aria-controls="track">Run one step</button>
@@ -584,10 +610,15 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
         <div class="view"><img id="liveImg" alt="What the application browser is showing right now"></div>
         <div class="cap small" id="liveCap"></div>
       </div>
-      <details style="margin-top:14px"><summary class="small muted">Terminal output</summary><pre class="log" id="log"></pre></details>
+      <details style="margin-top:10px"><summary class="small muted">Terminal output</summary><pre class="log" id="log"></pre></details>
     </div>
 
-    <div class="stack" style="margin-bottom:16px">
+    <div class="seg actseg" role="group" aria-label="Activity sections">
+      <button data-atab="now" aria-pressed="true">⏳ Now</button><button data-atab="add" aria-pressed="false">➕ Add jobs</button>
+      <button data-atab="history" aria-pressed="false">📋 History</button><button data-atab="list" aria-pressed="false">⭐ Top list</button>
+    </div>
+
+    <div class="stack" data-agroup="now" style="margin-bottom:16px">
       <section class="card pad need" id="codes" hidden aria-live="polite">
         <h2>Waiting for the code from your email</h2>
         <div id="codeAsk" hidden style="margin-top:10px">
@@ -636,7 +667,8 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
       </section>
     </div>
 
-    <section class="card pad" id="import" style="margin-bottom:16px">
+    <p class="empty" id="nowEmpty" data-agroup="now">✅ Nothing needs you right now. Codes, approvals and applications that need a hand show up here.</p>
+    <section class="card pad" id="import" data-agroup="add" style="margin-bottom:16px">
       <h2>What should it apply to?</h2>
       <p class="small muted" style="margin:4px 0 10px">Paste job links or a Google Sheets link, add a spreadsheet, or ask in your own words.</p>
       <textarea class="text" id="impLinks" style="min-height:80px" aria-label="Job links or a request"
@@ -660,7 +692,7 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
         A spreadsheet keeps your best 20. Tailoring takes a few minutes per job.</p>
     </section>
 
-    <section class="card pad gl" id="results" hidden aria-live="polite" style="margin-bottom:16px">
+    <section class="card pad gl" id="results" data-agroup="history" hidden aria-live="polite" style="margin-bottom:16px">
       <h2>Results<span class="small muted" id="resWhen" style="font-weight:400"></span></h2>
       <p id="resHead" style="font-size:15px;margin:8px 0 10px"></p>
       <div id="resProblems"></div>
@@ -669,14 +701,14 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
       <div id="resGroups"></div>
     </section>
 
-    <div class="vgrid" style="margin-bottom:16px">
+    <div class="vgrid" data-agroup="history" style="margin-bottom:16px">
       <section class="card pad" id="feed"><h2>What it did</h2>
         <ul class="feed" id="feedList" style="margin-top:8px"><li class="none">No activity yet. Run everything now, or wait for the schedule.</li></ul></section>
       <section class="card pad gl" id="skipped"><h2 id="skipTitle">Skipped while searching</h2>
         <div id="skippedBody" style="margin-top:8px"><p class="muted small">Nothing skipped yet.</p></div></section>
     </div>
 
-    <section class="card pad" id="list">
+    <section class="card pad" id="list" data-agroup="list">
       <div class="between"><h2>Your top list<span class="small muted" id="listWhen" style="font-weight:400"></span></h2><a class="linkbtn small" href="#settings/listset">List settings ›</a></div>
       <p id="listHead" style="margin:8px 0 4px">Not built yet. Tap Refresh the list: it searches every job site and rates each match against your resume.</p>
       <p class="small muted" id="listToday" style="margin:0 0 12px"></p>
@@ -961,66 +993,146 @@ function renderAlerts() {
   $("#stopRun")?.addEventListener("click", async () => { const r = await post("/api/stop"); toast(r.message || "Stopping"); loadState(); });
 }
 
-/* ---------- filters (shared by Dashboard and Browse jobs) ---------- */
-const F = Object.assign({terms: [], where: "", workplace: "", posted: 0, min: 0, saved: false, level: "", sort: "match"}, store.get("jh-app-filters", {}));
-const saveF = () => store.set("jh-app-filters", F);
-const POSTED = [[0, "Any time"], [24, "Last 24 hours"], [72, "Last 3 days"], [168, "Last 7 days"]];
-const MINS = [[0, "Any match"], [70, "70%+"], [80, "80%+"], [90, "90%+"]];
+/* ---------- filters (Browse jobs, Dashboard, Find jobs, New jobs, Saved): you decide, nothing is hidden for you ---------- */
+const TYPES = ["Internship & co-op", "New grad & entry level", "Other"];
+const FIELDS = ["Software & CS", "Data & AI/ML", "Product & design", "Electrical & hardware", "Mechanical & manufacturing",
+  "Civil & construction", "Chemical & materials", "Biomedical & health", "Business & finance", "Other"];
+const CS_FIELDS = ["Software & CS", "Data & AI/ML"];
+const POSTED = [[0, "Any time"], [1, "Last hour"], [6, "Last 6 hours"], [24, "Last 24 hours"], [72, "Last 3 days"], [168, "Last 7 days"], [336, "Last 14 days"], [720, "Last 30 days"]];
+const MINS = [[0, "Any match"], [50, "50%+"], [60, "60%+"], [70, "70%+"], [80, "80%+"], [90, "90%+"]];
+const REGIONS = [["", "Anywhere"], ["U.S.", "United States"], ["Remote", "Remote (U.S.)"], ["Outside U.S.", "Outside the U.S."]];
+const F_DEFAULT = {terms: [], where: "", region: "U.S.", types: ["Internship & co-op"], fields: CS_FIELDS.slice(), posted: 0, workplace: "",
+  min: 0, pay: false, cpt: false, noCitizens: true, rated: false, saved: false, company: "", sources: [], sort: "match"};
+const F = Object.assign(JSON.parse(JSON.stringify(F_DEFAULT)), store.get("jh-filters-v2", {}));
+const saveF = () => store.set("jh-filters-v2", F);
+const lbl = (list, v) => (list.find(x => x[0] === v) || list[0])[1];
+const many = (arr, all) => arr.length === 0 || arr.length === all.length ? "" : arr.length === 1 ? arr[0] : `${arr[0]} +${arr.length - 1}`;
+function nFilters() {  // how many filters are on (the All filters chip shows it)
+  return [F.where, F.region, F.types.length, F.fields.length, F.posted, F.workplace, F.min, F.pay, F.cpt, F.noCitizens, F.rated, F.saved, F.company, F.sources.length].filter(Boolean).length;
+}
+function chipDD(key, label, on, menu) {
+  return `<div class="dd"><button class="chip ${on ? "on" : ""}" data-dd="${key}">${label}${on ? ` <span class="x" data-clr="${key}" role="button" aria-label="Clear ${esc(label)}">✕</span>` : " ▾"}</button><div class="menu">${menu}</div></div>`;
+}
+const opt = (attr, v, text, on) => `<button ${attr}="${esc(v)}" aria-pressed="${on}">${on ? "✓ " : ""}${esc(text)}</button>`;
+const box = (attr, v, text, on) => `<label class="ck"><input type="checkbox" ${attr}="${esc(v)}" ${on ? "checked" : ""}> ${esc(text)}</label>`;
 function searchboxHTML() {
-  const chip = (label, on, attr) => `<div class="dd"><button class="chip ${on ? "on" : ""}" ${attr}>${label}${on ? ' <span class="x">▾</span>' : " ▾"}</button></div>`;
+  const reg = F.region ? lbl(REGIONS, F.region) : "", where = [reg, F.where].filter(Boolean).join(", ");
   return `<div class="search" role="search"><span aria-hidden="true">⌕</span>${F.terms.map((t, i) => `<span class="term">${esc(t)}<button data-unterm="${i}" aria-label="Remove ${esc(t)}">✕</button></span>`).join("")}
     <input data-terms placeholder="${F.terms.length ? "Add another…" : "Search titles, companies, skills…"}" aria-label="Search jobs"></div>
     <div class="filters">
-      <div class="dd"><button class="chip ${F.where ? "on" : ""}" data-dd="where">${F.where ? esc(F.where) : "Where"} ▾</button>
-        <div class="menu" style="padding:10px;min-width:240px"><input class="text" data-where placeholder="City, state or Remote" value="${esc(F.where)}"><div class="small muted" style="margin-top:6px">Matches the job's location text.</div></div></div>
-      <div class="dd"><button class="chip ${F.level ? "on" : ""}" data-dd="level">${F.level || "Level"} ▾</button>
-        <div class="menu">${["", "Internship", "Co-op"].map(v => `<button data-level="${v}" aria-pressed="${F.level === v}">${v || "Any level"}</button>`).join("")}</div></div>
-      <div class="dd"><button class="chip ${F.workplace ? "on" : ""}" data-dd="wp">${F.workplace || "Workplace"} ▾</button>
-        <div class="menu">${["", "Remote", "Hybrid", "On-site"].map(v => `<button data-wp="${v}" aria-pressed="${F.workplace === v}">${v || "Any workplace"}</button>`).join("")}</div></div>
-      <div class="dd"><button class="chip ${F.posted ? "on" : ""}" data-dd="posted">${POSTED.find(p => p[0] === F.posted)[1]} ▾</button>
-        <div class="menu">${POSTED.map(([v, l]) => `<button data-posted="${v}" aria-pressed="${F.posted === v}">${l}</button>`).join("")}</div></div>
-      <div class="dd"><button class="chip ${F.min ? "on" : ""}" data-dd="min">${MINS.find(p => p[0] === F.min)[1]} ▾</button>
-        <div class="menu">${MINS.map(([v, l]) => `<button data-min="${v}" aria-pressed="${F.min === v}">${l}</button>`).join("")}</div></div>
-      <button class="chip ${F.saved ? "on" : ""}" data-saved>Saved <span class="muted">${(D.jobs?.jobs || []).filter(j => j.saved).length}</span></button>
+      ${chipDD("where", `📍 ${where || "Where"}`, !!where, `<div style="padding:6px">${REGIONS.map(([v, t]) => opt("data-region", v, t, F.region === v)).join("")}
+        <input class="text" data-where placeholder="City or state, e.g. Seattle" value="${esc(F.where)}" style="margin-top:6px"></div>`)}
+      ${chipDD("types", many(F.types, TYPES) || "Job type", !!many(F.types, TYPES), TYPES.map(t => box("data-type", t, t, F.types.includes(t))).join(""))}
+      ${chipDD("fields", many(F.fields, FIELDS) || "Field", !!many(F.fields, FIELDS), `<button data-cs>💻 Computer science only</button>` + FIELDS.map(t => box("data-field", t, t, F.fields.includes(t))).join(""))}
+      ${chipDD("posted", F.posted ? lbl(POSTED, F.posted) : "Posted", !!F.posted, POSTED.map(([v, t]) => opt("data-posted", v, t, F.posted === v)).join(""))}
+      ${chipDD("wp", F.workplace || "Workplace", !!F.workplace, ["", "Remote", "Hybrid", "On-site"].map(v => opt("data-wp", v, v || "Any workplace", F.workplace === v)).join(""))}
+      ${chipDD("min", F.min ? lbl(MINS, F.min) + " match" : "Match", !!F.min, MINS.map(([v, t]) => opt("data-min", v, t, F.min === v)).join(""))}
+      <button class="chip ${nFilters() ? "on" : ""}" data-all>⚙️ All filters${nFilters() ? ` · ${nFilters()}` : ""}</button>
       <button class="linkbtn small" data-clear>Clear all</button>
-      <a class="linkbtn small" href="#auto">⚙️ Apply settings</a>
     </div>`;
 }
 function bindSearch(box) {
   box.innerHTML = searchboxHTML();
+  const redo = () => { saveF(); renderJobsViews(true); refreshOtherGrids(); };
   const inp = $("[data-terms]", box);
-  inp.addEventListener("keydown", e => { if (e.key === "Enter" && inp.value.trim()) { F.terms.push(inp.value.trim()); saveF(); renderJobsViews(true); }
-    if (e.key === "Backspace" && !inp.value && F.terms.length) { F.terms.pop(); saveF(); renderJobsViews(true); } });
-  $$("[data-unterm]", box).forEach(b => b.onclick = () => { F.terms.splice(+b.dataset.unterm, 1); saveF(); renderJobsViews(true); });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter" && inp.value.trim()) { F.terms.push(inp.value.trim()); redo(); }
+    if (e.key === "Backspace" && !inp.value && F.terms.length) { F.terms.pop(); redo(); } });
+  $$("[data-unterm]", box).forEach(b => b.onclick = () => { F.terms.splice(+b.dataset.unterm, 1); redo(); });
   $$("[data-dd]", box).forEach(b => b.onclick = e => { e.stopPropagation(); const dd = b.parentElement, was = dd.classList.contains("open");
-    $$(".dd.open").forEach(x => x.classList.remove("open")); if (!was) { dd.classList.add("open"); $("input", dd)?.focus(); } });
-  const w = $("[data-where]", box); w.addEventListener("keydown", e => { if (e.key === "Enter") { F.where = w.value.trim(); saveF(); renderJobsViews(true); } });
-  w.addEventListener("click", e => e.stopPropagation());
-  $$("[data-level]", box).forEach(b => b.onclick = () => { F.level = b.dataset.level; saveF(); renderJobsViews(true); });
-  $$("[data-wp]", box).forEach(b => b.onclick = () => { F.workplace = b.dataset.wp; saveF(); renderJobsViews(true); });
-  $$("[data-posted]", box).forEach(b => b.onclick = () => { F.posted = +b.dataset.posted; saveF(); renderJobsViews(true); });
-  $$("[data-min]", box).forEach(b => b.onclick = () => { F.min = +b.dataset.min; saveF(); renderJobsViews(true); });
-  $("[data-saved]", box).onclick = () => { F.saved = !F.saved; saveF(); renderJobsViews(true); };
-  $("[data-clear]", box).onclick = () => { Object.assign(F, {terms: [], where: "", workplace: "", posted: 0, min: 0, saved: false, level: ""}); saveF(); renderJobsViews(true); };
+    $$(".dd.open").forEach(x => x.classList.remove("open")); if (!was) dd.classList.add("open"); });
+  $$(".menu", box).forEach(m => m.addEventListener("click", e => e.stopPropagation()));
+  $$("[data-clr]", box).forEach(x => x.onclick = e => { e.stopPropagation(); const k = x.dataset.clr;
+    if (k === "where") { F.where = ""; F.region = ""; } else if (k === "types") F.types = []; else if (k === "fields") F.fields = [];
+    else if (k === "posted") F.posted = 0; else if (k === "wp") F.workplace = ""; else if (k === "min") F.min = 0; redo(); });
+  const w = $("[data-where]", box); w.addEventListener("keydown", e => { if (e.key === "Enter") { F.where = w.value.trim(); redo(); } });
+  $$("[data-region]", box).forEach(b => b.onclick = () => { F.region = b.dataset.region; redo(); });
+  $$("[data-type]", box).forEach(c => c.onchange = () => { F.types = $$("[data-type]:checked", box).map(x => x.dataset.type); redo(); });
+  $$("[data-field]", box).forEach(c => c.onchange = () => { F.fields = $$("[data-field]:checked", box).map(x => x.dataset.field); redo(); });
+  $("[data-cs]", box).onclick = () => { F.fields = CS_FIELDS.slice(); redo(); };
+  $$("[data-posted]", box).forEach(b => b.onclick = () => { F.posted = +b.dataset.posted; redo(); });
+  $$("[data-wp]", box).forEach(b => b.onclick = () => { F.workplace = b.dataset.wp; redo(); });
+  $$("[data-min]", box).forEach(b => b.onclick = () => { F.min = +b.dataset.min; redo(); });
+  $("[data-all]", box).onclick = allFilters;
+  $("[data-clear]", box).onclick = () => { Object.assign(F, JSON.parse(JSON.stringify(F_DEFAULT)), {region: "", types: [], fields: [], noCitizens: false}); redo(); };
 }
 document.addEventListener("click", () => $$(".dd.open").forEach(x => x.classList.remove("open")));
-function filtered() {
-  let js = (D.jobs?.jobs || []).slice();
+function matches(j) {  // true when a job passes every filter you set
   const low = s => String(s || "").toLowerCase();
-  js = js.filter(j => {
-    const hay = low(`${j.title} ${j.company} ${(j.matched || []).join(" ")} ${j.description}`);
-    if (F.terms.length && !F.terms.every(t => hay.includes(low(t)))) return false;
-    if (F.where && !low(j.location).includes(low(F.where)) && !(low(F.where) === "remote" && j.workplace === "Remote")) return false;
-    if (F.workplace && j.workplace !== F.workplace) return false;
-    if (F.level === "Co-op" && !/co-?op/i.test(j.title)) return false;
-    if (F.level === "Internship" && !/intern/i.test(j.title)) return false;
-    if (F.posted && (j.age_days == null || j.age_days * 24 > F.posted)) return false;
-    if (F.min && pct(j) < F.min) return false;
-    if (F.saved && !j.saved) return false;
-    return true;
-  });
-  if (F.sort === "new") js.sort((a, b) => String(b.posted || "").localeCompare(String(a.posted || "")));
+  const hay = low(`${j.title} ${j.company} ${(j.matched || []).join(" ")} ${j.description || ""}`);
+  if (F.terms.length && !F.terms.every(t => hay.includes(low(t)))) return false;
+  if (F.region && j.region && j.region !== F.region && !(F.region === "U.S." && j.region === "Remote")) return false;
+  if (F.where && !low(j.location).includes(low(F.where))) return false;
+  if (F.types.length && j.type && !F.types.includes(j.type)) return false;
+  if (F.fields.length && j.fields && !j.fields.some(x => F.fields.includes(x))) return false;
+  if (F.posted && (j.hours == null || j.hours > F.posted)) return false;
+  if (F.workplace && j.workplace !== F.workplace) return false;
+  if (F.min && (j.score || 0) < F.min) return false;
+  if (F.pay && !(j.facts?.pay || "").startsWith("Paid")) return false;
+  if (F.cpt && j.facts?.cpt_opt !== "Accepted") return false;
+  if (F.noCitizens && j.facts?.citizens_only) return false;
+  if (F.rated && !j.rated) return false;
+  if (F.saved && !j.saved) return false;
+  if (F.company && !low(j.company).includes(low(F.company))) return false;
+  if (F.sources.length && !F.sources.some(x => low(j.source).startsWith(low(x)))) return false;
+  return true;
+}
+function filtered(list) {
+  const js = (list || D.jobs?.jobs || []).filter(j => matches(j));
+  if (F.sort === "new") js.sort((a, b) => (a.hours ?? 1e9) - (b.hours ?? 1e9));
   return js;
+}
+function refreshOtherGrids() {
+  if (location.hash.startsWith("#find")) renderFind();
+  if (location.hash.startsWith("#new")) renderNew();
+  if (location.hash.startsWith("#saved")) renderSaved();
+}
+function allFilters() {  // the All filters panel: quick picks and every filter by section, like Tsenta's
+  const all = D.jobs?.jobs || [];
+  const sources = [...new Set(all.map(j => String(j.source || "").replace(/^GitHub .*/, "GitHub lists")))].sort();
+  const sec = (key, title, value, body) => `<details class="fsec" data-sec="${key}"><summary><span>${title}</span><span class="small muted">${esc(value)}</span></summary><div class="fbody">${body}</div></details>`;
+  const draw = () => {
+    const quick = [["pay", "💵 Lists pay"], ["cpt", "🎓 CPT/OPT accepted"], ["noCitizens", "🛂 Hide citizens-only"], ["rated", "⭐ Rated by Claude"], ["saved", "🔖 Saved"]];
+    $("#drawerBd").innerHTML = `<input class="text" id="fSearch" placeholder="Search filters, e.g. remote, pay, field" style="margin-bottom:12px">
+      <div class="small muted" style="letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Quick picks</div>
+      <div class="chips" style="margin-bottom:14px"><button class="chip ${F.workplace === "Remote" ? "on" : ""}" data-q="remote">🏠 Remote</button>
+        ${quick.map(([k, t]) => `<button class="chip ${F[k] ? "on" : ""}" data-q="${k}">${t}</button>`).join("")}
+        <button class="chip ${F.fields.join() === CS_FIELDS.join() ? "on" : ""}" data-q="cs">💻 Computer science</button></div>
+      ${sec("location", "Location", [F.region && lbl(REGIONS, F.region), F.where].filter(Boolean).join(", ") || "Anywhere",
+        REGIONS.map(([v, t]) => `<label class="ck"><input type="radio" name="freg" value="${esc(v)}" ${F.region === v ? "checked" : ""}> ${esc(t)}</label>`).join("")
+        + `<input class="text" id="fWhere" placeholder="City or state" value="${esc(F.where)}" style="margin-top:6px">`)}
+      ${sec("type", "Job type", many(F.types, TYPES) || "Any", TYPES.map(t => box("data-ft", t, t, F.types.includes(t))).join(""))}
+      ${sec("field", "Field", many(F.fields, FIELDS) || "Any", FIELDS.map(t => box("data-ff", t, t, F.fields.includes(t))).join(""))}
+      ${sec("posted", "Posted", lbl(POSTED, F.posted), POSTED.map(([v, t]) => `<label class="ck"><input type="radio" name="fpost" value="${v}" ${F.posted === v ? "checked" : ""}> ${t}</label>`).join(""))}
+      ${sec("workplace", "Workplace", F.workplace || "Any", ["", "Remote", "Hybrid", "On-site"].map(v => `<label class="ck"><input type="radio" name="fwp" value="${v}" ${F.workplace === v ? "checked" : ""}> ${v || "Any"}</label>`).join(""))}
+      ${sec("pay", "Pay", F.pay ? "Lists pay" : "Any", box("data-fb", "pay", "Only jobs that list pay", F.pay))}
+      ${sec("auth", "Work authorization", [F.cpt && "CPT/OPT accepted", F.noCitizens && "No citizens-only"].filter(Boolean).join(", ") || "Any",
+        box("data-fb", "cpt", "CPT/OPT accepted (the posting says so)", F.cpt) + box("data-fb", "noCitizens", "Hide U.S. citizens-only and clearance jobs", F.noCitizens))}
+      ${sec("company", "Company", F.company || "Any", `<input class="text" id="fCompany" placeholder="Company name" value="${esc(F.company)}">`)}
+      ${sec("source", "Found on", many(F.sources, sources) || "Any", sources.map(x => box("data-fs", x.replace("GitHub lists", "GitHub"), x, F.sources.includes(x.replace("GitHub lists", "GitHub")))).join(""))}
+      ${sec("match", "Match", F.min ? lbl(MINS, F.min) : "Any", MINS.map(([v, t]) => `<label class="ck"><input type="radio" name="fmin" value="${v}" ${F.min === v ? "checked" : ""}> ${t}</label>`).join("")
+        + box("data-fb", "rated", "Only jobs Claude has rated (not estimates)", F.rated))}
+      <div class="ffoot"><button class="linkbtn" id="fClear">Clear all</button><button class="btn black" id="fShow">Show ${filtered().length} jobs</button></div>`;
+    const re = () => { saveF(); renderJobsViews(true); refreshOtherGrids(); $("#fShow").textContent = `Show ${filtered().length} jobs`; };
+    const reDraw = () => { const open = $$("#drawerBd details[open]").map(d => d.dataset.sec); re(); draw(); open.forEach(k => { const d = $(`#drawerBd [data-sec="${k}"]`); if (d) d.open = true; }); };
+    $$("[data-q]").forEach(b => b.onclick = () => { const k = b.dataset.q;
+      if (k === "remote") F.workplace = F.workplace === "Remote" ? "" : "Remote"; else if (k === "cs") F.fields = F.fields.join() === CS_FIELDS.join() ? [] : CS_FIELDS.slice(); else F[k] = !F[k]; reDraw(); });
+    $$('[name="freg"]').forEach(r => r.onchange = () => { F.region = r.value; reDraw(); });
+    $("#fWhere").onchange = e => { F.where = e.target.value.trim(); reDraw(); };
+    $$("[data-ft]").forEach(c => c.onchange = () => { F.types = $$("[data-ft]:checked").map(x => x.dataset.ft); reDraw(); });
+    $$("[data-ff]").forEach(c => c.onchange = () => { F.fields = $$("[data-ff]:checked").map(x => x.dataset.ff); reDraw(); });
+    $$('[name="fpost"]').forEach(r => r.onchange = () => { F.posted = +r.value; reDraw(); });
+    $$('[name="fwp"]').forEach(r => r.onchange = () => { F.workplace = r.value; reDraw(); });
+    $$('[name="fmin"]').forEach(r => r.onchange = () => { F.min = +r.value; reDraw(); });
+    $$("[data-fb]").forEach(c => c.onchange = () => { F[c.dataset.fb] = c.checked; reDraw(); });
+    $$("[data-fs]").forEach(c => c.onchange = () => { F.sources = $$("[data-fs]:checked").map(x => x.dataset.fs); reDraw(); });
+    $("#fCompany").onchange = e => { F.company = e.target.value.trim(); reDraw(); };
+    $("#fSearch").oninput = e => { const q = e.target.value.toLowerCase();
+      $$("#drawerBd .fsec").forEach(d => { const hit = !q || d.textContent.toLowerCase().includes(q); d.hidden = !hit; if (q && hit) d.open = true; }); };
+    $("#fClear").onclick = () => { Object.assign(F, JSON.parse(JSON.stringify(F_DEFAULT)), {region: "", types: [], fields: [], noCitizens: false}); reDraw(); };
+    $("#fShow").onclick = closeDrawer;
+  };
+  openDrawer(`<h3>All filters</h3><button class="xbtn" data-close aria-label="Close">✕</button>`, "");
+  draw();
 }
 
 /* ---------- job cards ---------- */
@@ -1032,7 +1144,7 @@ function jobCard(j, i) {
         <div class="loc">${esc(j.location || "Location not listed")}</div>
         <div class="meta">${j.workplace === "Hybrid" ? '<span class="tag t-hy">Hybrid</span>' : j.workplace === "Remote" ? '<span class="tag t-rem">Remote</span>' : ""}
           ${j.pay ? `<span class="tag t-pay">${esc(j.pay)}</span>` : ""}${j.leaves_at ? `<span class="timer" data-leaves="${esc(j.leaves_at)}" title="Leaves New jobs then">⏳ ${esc(leftText(j.leaves_at))}</span>` : new_ ? '<span class="tag t-new">New</span>' : ""}<span>${esc(ago(j.posted))}</span></div></div>
-        ${ring(p)}</div>
+        ${ring(p, j.rated === false ? "est." : "match")}</div>
       <div class="ttl">${esc(j.title)}</div>
       <div class="skills">${(j.matched || []).slice(0, 6).map(s => `<span>${esc(s)}</span>`).join("")}</div>
       <div class="acts"><button data-save aria-pressed="${j.saved}">🔖 ${j.saved ? "Saved" : "Save"}</button><button data-details>📄 Details</button></div>
@@ -1166,7 +1278,7 @@ function renderJobsViews(rebind) {
   const top = js.filter(j => j.on_list).slice(0, 4);
   $("#topMatches").innerHTML = top.length ? top.map(jobCard).join("") : `<div class="empty" style="grid-column:1/-1"><b>No jobs found</b><br>Try a different search term or adjust your filters.</div>`;
   bindCards($("#topMatches"));
-  $("#jobsCount").textContent = D.jobs ? `${js.length} of ${D.jobs.total} matches · your list takes ${D.jobs.min_fit * 10}%+` : "Loading…";
+  $("#jobsCount").textContent = D.jobs ? `${js.length} of ${D.jobs.total} jobs with your filters · "est." = estimated until Claude rates it` : "Loading…";
   $$("[data-sort]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === F.sort)));
   $("#jobGrid").innerHTML = addCard() + js.slice(0, jobLimit).map(jobCard).join("");
   bindCards($("#jobGrid"));
@@ -1220,11 +1332,12 @@ function renderNew() {
   const sl = $("#newHrs"); sl.value = newHours; $("#newHrsLbl").textContent = hrsText(newHours);
   sl.oninput = () => { $("#newHrsLbl").textContent = hrsText(+sl.value); };
   sl.onchange = () => { newHours = +sl.value; store.set("jh-new-hours", newHours); loadNew(); };
-  const N = D.newJobs || {jobs: []}, js = N.jobs.filter(j => new Date(j.leaves_at) > Date.now());
+  const N = D.newJobs || {jobs: []}, js = filtered(N.jobs).filter(j => new Date(j.leaves_at) > Date.now());
   $("#newTitle").textContent = `🆕 New jobs (${js.length}) · last ${hrsText(N.hours || newHours)}`;
   $("#newNote").textContent = N.unrated ? `${N.unrated} more being rated` : "";
   $("#newStatus").textContent = (N.last_check ? `Last check ${ago(N.last_check)}` : "No hourly check yet: turn on New internship alerts in Settings")
     + ` · checks every ${N.every_minutes || 60} min · each job stays ${N.hours || 6} hours`;
+  $$(".searchbox").forEach(b => { if (!b.firstChild) bindSearch(b); });
   $("#newGrid").innerHTML = js.length ? js.map(jobCard).join("")
     : `<div class="empty" style="grid-column:1/-1"><b>Nothing new in the last ${N.hours || 6} hours</b><br>The next hourly check adds anything just posted.</div>`;
   bindCards($("#newGrid"), js);
@@ -1271,8 +1384,9 @@ async function renderFind() {
     b.onclick = async () => { const everywhere = b.dataset.coSearch === "everywhere";
       const r = await post("/api/run", {task: "careerops", everywhere, days: coDays}); toast(r.message === "started" ? "Searching with career-ops" : r.message || r.error);
       if (r.ok) { await loadState(); renderFind(); watchFind(); } }; });
-  const js = (D.jobs?.jobs || []).filter(j => j.source === "career-ops");
+  const js = filtered((D.jobs?.jobs || []).filter(j => j.source === "career-ops"));
   $("#findCount").textContent = `${js.length} rated match${js.length === 1 ? "" : "es"}`;
+  $$(".searchbox").forEach(b => { if (!b.firstChild) bindSearch(b); });
   $("#coGrid").innerHTML = js.length ? js.map(jobCard).join("")
     : `<div class="empty" style="grid-column:1/-1"><b>No career-ops matches yet</b><br>${c.unrated ? "Its new jobs are waiting for a rating." : "Run a search above."}</div>`;
   bindCards($("#coGrid"));
@@ -1739,6 +1853,7 @@ function renderApproval() {
   $("#approval").hidden = !w.length && !OK.approved;
   if ($("#approval").hidden) return;
   $("#apWhen").textContent = ` · ${w.length} waiting${OK.approved ? `, ${OK.approved} approved and not sent yet` : ""}`;
+  $$("#approval > :not(h2)").forEach(x => x.hidden = !w.length);  // nothing to approve: just the line saying what's approved
   const checked = new Set($$("#apTable [data-okf]:checked").map(c => c.dataset.okf));
   $("#apTable tbody").innerHTML = w.length ? w.map(r => `<tr><td class="n"><b>${r.n}</b></td>
     <td><input type="checkbox" data-okf="${esc(r.folder)}" aria-label="Approve ${esc(r.title)} at ${esc(r.company)}" ${checked.has(r.folder) ? "checked" : ""}></td>
@@ -2279,7 +2394,15 @@ const LEGACY = {codes: "activity/codes", handoff: "activity/handoff", approvalPa
 function curView() { const v = (location.hash.slice(1) || "dashboard").split("/")[0]; return VIEWS.includes(v) ? v : "dashboard"; }
 let viewTimers = [];
 const poll = (fn, ms) => viewTimers.push(setInterval(fn, ms));
+const ATAB_OF = {run: "now", codes: "now", handoff: "now", approval: "now", needs: "now", import: "add",
+  results: "history", feed: "history", skipped: "history", list: "list"};
+function setAtab(t) {
+  const v = $('[data-view="activity"]'); v.dataset.atab = t; store.set("jh-atab", t);
+  $$("[data-atab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.atab === t)));
+}
+$$("[data-atab]").forEach(b => b.onclick = () => setAtab(b.dataset.atab));
 function jumpTo(sub) {
+  if (curView() === "activity" && ATAB_OF[sub]) setAtab(ATAB_OF[sub]);
   if (!sub || !/^[\w-]+$/.test(sub)) return;
   const el = document.getElementById(sub); if (el && !el.hidden) el.scrollIntoView({block: "start"});
 }
@@ -2306,6 +2429,7 @@ async function route() {
   if (v === "dashboard") { refreshApplying(); poll(refreshApplying, 4000); }
   window.scrollTo({top: 0});
   if (v === "activity") {
+    setAtab(ATAB_OF[sub] || store.get("jh-atab", "now"));  // the section tab: a linked section's, else the last one used
     poll(refreshProgress, 2000); poll(refreshLive, 1000); poll(() => { if (D.state?.running) pollLog(); }, 1500);
     poll(loadState, 5000); poll(loadApproval, 15000); poll(refreshList, 15000);
     await Promise.all([loadState(), loadApproval(), refreshList(), refreshProgress(), refreshLive(), pollLog()]);

@@ -28,20 +28,21 @@ input[type=checkbox],input[type=radio],progress{accent-color:#000000}
 .wrap{max-width:1440px;margin:0 auto;padding:0 24px}
 /* header */
 header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
-.bar{display:flex;align-items:center;gap:14px;height:60px}
+.bar{display:flex;align-items:center;gap:10px;height:60px;flex-wrap:nowrap}
 .brand{display:flex;align-items:center;gap:8px;font-weight:650;font-size:17px;letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
 .brand svg{width:22px;height:22px}
-nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0;margin:0 auto;background:var(--soft);border:1px solid var(--line);
+nav.tabs{display:flex;gap:1px;overflow:visible;flex-wrap:nowrap;flex:0 1 auto;margin:0 auto;background:var(--soft);border:1px solid var(--line);
   border-radius:999px;padding:3px}
 nav.tabs::-webkit-scrollbar{display:none}
-nav.tabs a{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;text-decoration:none;color:var(--ink-2);white-space:nowrap;
-  font-weight:500;font-size:13.5px}
+nav.tabs a{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;text-decoration:none;color:var(--ink-2);white-space:nowrap;
+  font-weight:500;font-size:13px}
 nav.tabs a:hover{color:var(--ink)}
 nav.tabs a[aria-current="page"]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .em{font-size:14px;line-height:1}
 .right .linkbtn{display:inline-flex;align-items:center;gap:5px}
 .right .linkbtn[aria-current="page"]{background:var(--sel);color:var(--ink)}
-.right{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.right{display:flex;align-items:center;gap:2px;white-space:nowrap;flex:none}
+.right .linkbtn{font-size:13px;padding:6px 8px}
 .pill-cta{display:inline-flex;align-items:center;gap:6px;background:var(--primary);color:var(--primary-ink);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;text-decoration:none;border:0}
 .linkbtn{background:none;border:0;padding:6px 8px;border-radius:8px;color:var(--ink-2);text-decoration:none;font-weight:500}
 .linkbtn:hover{background:var(--soft)}
@@ -246,16 +247,23 @@ input[type=range]{accent-color:#000000}
 .tlist button[aria-current="true"]{border-color:var(--line-2);background:var(--soft)}
 .tlist button:hover{background:var(--soft)}
 @media (max-width:1100px){.net{grid-template-columns:220px 1fr}.net .news{display:none}.two{grid-template-columns:1fr}
-  .bar{height:auto;flex-wrap:wrap;padding:10px 0 0;row-gap:4px}.right{margin-left:auto}nav.tabs{order:3;flex-basis:100%;padding-bottom:8px}}
+}
 #trackerTools{flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:760px){.wrap{padding:0 16px}.bar{height:auto;flex-wrap:wrap;padding:10px 0 0;gap:6px}nav.tabs{order:3;flex-basis:100%}
   .right{flex-wrap:wrap;gap:4px;margin-left:0}.right .linkbtn{padding:5px 6px}#todayPill{display:none}.seg button{padding:4px 8px}
   #trackerTools{justify-content:flex-start}.search input{font-size:16px}
   .net{grid-template-columns:1fr}.inbox{grid-template-columns:1fr}.inbox .reader{display:none}.inbox.reading .list{display:none}.inbox.reading .reader{display:block}
   th:nth-child(2),td:nth-child(2){display:none}.co-cell span{max-width:200px}.board{grid-template-columns:repeat(5,82%)}.hero{padding:20px}.hero h1{font-size:22px}}
-/* the tab bar gets its own row below 1440px, and wraps rather than hiding tabs */
-@media (max-width:1440px){.bar{height:auto;flex-wrap:wrap;padding:10px 0 8px;row-gap:8px}.right{margin-left:auto}
-  nav.tabs{order:3;flex-basis:100%;flex-wrap:wrap;justify-content:center;border-radius:18px;overflow:visible}}
+/* the whole top bar stays on one line, every link visible, no scrolling: it gets tighter as the window narrows
+   (icons go first, then spacing); only tablet and phone windows let the tabs take a second row */
+@media (max-width:1520px){header .em{display:none}}
+@media (max-width:1360px){nav.tabs a{padding:6px 9px}}
+@media (max-width:1280px){.wrap.bar{padding:0 14px}.bar{gap:6px}.brand{font-size:15px}nav.tabs a,.right .linkbtn{font-size:12.5px;padding:5px 7px}
+  .pill-cta{padding:5px 9px;font-size:12px}}
+@media (max-width:1160px){.bar{gap:4px}.brand{gap:6px}nav.tabs a{padding:5px 6px;font-size:12px}.right .linkbtn{padding:5px 5px;font-size:12px}
+  header .count{margin-left:3px;padding:0 5px;min-width:16px;line-height:16px;font-size:10.5px}.sent-word{display:none}}
+@media (max-width:1040px){.bar{height:auto;flex-wrap:wrap;padding:10px 0 8px;row-gap:8px}.right{margin-left:auto}
+  nav.tabs{order:3;flex-basis:100%;flex-wrap:wrap;justify-content:center;border-radius:18px}}
 /* activity, settings, sent applications */
 .actseg{margin:4px 0 16px;flex-wrap:wrap}
 .actseg button{padding:6px 14px;font-size:13px}
@@ -471,6 +479,22 @@ th[aria-sort="descending"] .thbtn::after{content:" ↓"} th[aria-sort="ascending
     <div class="searchbox" style="margin-top:20px"></div>
     <div class="between" style="margin:12px 0 12px"><h2>🧭 Found by career-ops</h2><span class="muted small" id="findCount"></span></div>
     <div class="grid" id="coGrid"></div>
+
+    <div class="card hero" style="margin-top:28px">
+      <span class="eyebrow">🟣 Find jobs · Ashby companies</span>
+      <h1>Every U.S. company hiring on Ashby, checked each search.</h1>
+      <p class="muted" style="max-width:720px;margin:0">Many startups hire through Ashby, and each one has a public job board
+        (api.ashbyhq.com/posting-api/job-board/<i>company</i>) with every live job, its pay range and the day it was posted.
+        Job Hunter keeps a list of the companies with a U.S. job posted lately, rechecks it every week, and reads all of them
+        in every search. What it finds goes through your usual checks and shows up here and in Browse jobs.</p>
+      <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:16px">
+        <button class="btn dark" id="abSearch">Search the Ashby companies</button>
+      </div>
+      <div class="small muted" id="abStatus" style="margin-top:12px">Loading…</div>
+      <div class="chips" id="abTop" style="margin-top:10px"></div>
+    </div>
+    <div class="between" style="margin:20px 0 12px"><h2>🟣 Found on Ashby</h2><span class="muted small" id="abCount"></span></div>
+    <div class="grid" id="abGrid"></div>
   </section>
 
   <!-- ================= AUTO APPLY ================= -->
@@ -943,7 +967,7 @@ async function loadApproval() { try { D.approval = await get("/api/approval"); }
 
 function renderToday() {
   const n = D.applied?.stats?.today ?? 0;
-  $("#todayPill").textContent = `✦ ${n} sent today`;
+  $("#todayPill").innerHTML = `✦ ${n}<span class="sent-word"> sent</span> today`;
 }
 function renderAlerts() {
   const s = D.state; if (!s) return; const out = [], onAct = curView() === "activity";
@@ -1276,7 +1300,8 @@ function renderJobsViews(rebind) {
   $$(".searchbox").forEach(b => bindSearch(b));
   const js = filtered();
   const top = js.filter(j => j.on_list).slice(0, 4);
-  $("#topMatches").innerHTML = top.length ? top.map(jobCard).join("") : `<div class="empty" style="grid-column:1/-1"><b>No jobs found</b><br>Try a different search term or adjust your filters.</div>`;
+  $("#topMatches").innerHTML = top.length ? top.map(jobCard).join("") : !D.jobs ? `<div class="empty" style="grid-column:1/-1">Loading your matches…</div>`
+    : `<div class="empty" style="grid-column:1/-1"><b>No jobs found</b><br>Try a different search term or adjust your filters.</div>`;
   bindCards($("#topMatches"));
   $("#jobsCount").textContent = D.jobs ? `${js.length} of ${D.jobs.total} jobs with your filters · "est." = estimated until Claude rates it` : "Loading…";
   $$("[data-sort]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === F.sort)));
@@ -1390,11 +1415,33 @@ async function renderFind() {
   $("#coGrid").innerHTML = js.length ? js.map(jobCard).join("")
     : `<div class="empty" style="grid-column:1/-1"><b>No career-ops matches yet</b><br>${c.unrated ? "Its new jobs are waiting for a rating." : "Run a search above."}</div>`;
   bindCards($("#coGrid"));
+  renderAshby();
+}
+async function renderAshby() {  // Find jobs: the Ashby company list and what it found
+  let a; try { a = await get("/api/app/ashby"); } catch (e) { $("#abStatus").textContent = e.message; return; }
+  const running = D.state?.running === "ashby", L = a.last, n = x => Number(x || 0).toLocaleString();
+  const lines = [a.companies ? `<b>${n(a.companies)} U.S. companies</b> hiring now (of ${n(a.boards_alive)} live Ashby boards), checked ${esc(ago(a.checked))}:`
+    + ` ${n(a.us_jobs)} U.S. jobs, ${n(a.early_career)} early-career, ${n(a.with_pay)} with pay listed.` : "The company list isn't built yet. The first search builds it (about a minute)."];
+  if (!a.enabled) lines.push("Off in your daily search: set <code>[sources.ashby_list] enabled = true</code> in config.toml to read them every time.");
+  if (running) lines.push("Searching now. New jobs appear below when it's done.");
+  if (L) lines.push(`Last search ${esc(ago(L.time))}: ${esc(L.summary || "")}` + ((L.errors || []).length ? `<br><span style="color:var(--bad)">${L.errors.map(esc).join("<br>")}</span>` : ""));
+  lines.push(`${a.in_matches} of its jobs in your matches${a.unrated ? `, ${a.unrated} waiting for a rating` : ""}`);
+  $("#abStatus").innerHTML = lines.join("<br>");
+  $("#abTop").innerHTML = (a.top || []).length ? `<span class="small muted" style="align-self:center">Most early-career roles:</span>` + a.top.map(c =>
+    `<a class="chip" href="https://jobs.ashbyhq.com/${encodeURIComponent(c.slug)}" target="_blank" rel="noopener">${esc(c.name)} · ${c.early_career}</a>`).join("") : "";
+  const b = $("#abSearch"); b.disabled = !!D.state?.running;
+  b.onclick = async () => { const r = await post("/api/run", {task: "ashby"}); toast(r.message === "started" ? "Searching the Ashby companies" : r.message || r.error);
+    if (r.ok) { await loadState(); renderFind(); watchFind(); } };
+  const js = filtered((D.jobs?.jobs || []).filter(j => j.source === "Ashby"));
+  $("#abCount").textContent = `${js.length} job${js.length === 1 ? "" : "s"} with your filters`;
+  $("#abGrid").innerHTML = js.length ? js.slice(0, 60).map(jobCard).join("")
+    : `<div class="empty" style="grid-column:1/-1"><b>No Ashby jobs with your filters</b><br>Run a search above, or loosen the filters.</div>`;
+  bindCards($("#abGrid"));
 }
 function watchFind() {  // after a search starts: check every few seconds until it's over, then show what it found
   if (coWatch) return; let n = 0;
   coWatch = setInterval(async () => { await loadState();
-    if ((++n > 2 && D.state?.running !== "careerops") || n > 900) { clearInterval(coWatch); coWatch = null; await loadJobs(); }
+    if ((++n > 2 && !["careerops", "ashby"].includes(D.state?.running)) || n > 900) { clearInterval(coWatch); coWatch = null; await loadJobs(); }
     if (location.hash.startsWith("#find")) renderFind(); }, 5000);
 }
 

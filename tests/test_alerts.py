@@ -23,7 +23,11 @@ ok(notify.action_topic() == "jobhunter-test0123456789abcdef-do", "the buttons us
 
 h = notify.action_header([("view", "Open best posting", "https://x.example/1"), ("http", "Apply to these 2", "https://ntfy.sh/t-do", body),
                           ("view", "Open New jobs", "http://127.0.0.1:8787/#new"), ("view", "Fourth", "https://x.example/4")])
-ok(h.count(";") == 2 and "http, Apply to these 2, https://ntfy.sh/t-do, method=POST, body=apply " in h, f"at most 3 buttons, in ntfy's format ({h[:80]})")
+import json as _json
+hj = _json.loads(h)
+ok(len(hj) == 3 and hj[1] == {"action": "http", "label": "Apply to these 2", "url": "https://ntfy.sh/t-do", "method": "POST", "body": body, "clear": True},
+   f"at most 3 buttons, in ntfy's JSON format, the job ids' commas kept whole ({h[:80]})")
+ok(h.isascii(), "the button header is plain ASCII")
 
 ok(notify.jobs_alert([]) == "", "nothing new: no alert at all")
 jobs = [{"id": "a" * 40, "title": "Analytics Intern", "company": "Zeno", "location": "Chicago, IL", "url": "https://jobs.example.com/a",

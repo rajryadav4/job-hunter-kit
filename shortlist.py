@@ -249,6 +249,13 @@ def refresh():
     import fetch_jobs
     c, st = cfg(), settings()
     progress.ensure_run("top list")
+    import ashby_list
+    if c.get("sources", {}).get("ashby_list", {}).get("enabled") and ashby_list.stale():
+        try:
+            progress.event("find", "Ashby: checking which companies are hiring in the U.S. now")
+            ashby_list.build()
+        except Exception as e:
+            progress.event("find", f"Ashby: the company list check failed ({e}); using the last list", level="warn")
     new, _ = fetch_jobs.main(c, pool=True)
     pool = load()
     added = [j for j in new if j["id"] not in pool]

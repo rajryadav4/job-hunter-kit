@@ -54,6 +54,7 @@ SUITES = [  # (file, how to count passes)
     ("test_formatpick.py", None),
     ("test_networking.py", None),
     ("test_browse.py", None),
+    ("test_ashby.py", None),
 ]
 
 

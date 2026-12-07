@@ -324,6 +324,16 @@ def careerops():
     return st
 
 
+def ashby():
+    """The Find jobs tab's Ashby section: the company list, its last check, the last search, and how many of its jobs
+    are in your matches."""
+    import ashby_list
+    st = ashby_list.status()
+    mine = [e for e in shortlist.load().values() if e.get("source") == "Ashby" and not e.get("removed")]
+    st["in_matches"], st["unrated"] = len(mine), sum(1 for e in mine if e.get("fit") is None)
+    return st
+
+
 def save_job(job_id, saved=True):
     pool = shortlist.load()
     if job_id not in pool:

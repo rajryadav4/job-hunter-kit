@@ -153,4 +153,5 @@ if node:
 ok(all(f'data-atab="{t}"' in html for t in ("now", "add", "history", "list")) and all(f'data-agroup="{t}"' in html for t in ("now", "add", "history", "list")),
    "Activity is split into section tabs: Now, Add jobs, History, Top list")
 ok("function setAtab" in html and "ATAB_OF[sub]" in html, "a link to a section (#activity/import) opens its tab")
-ok("@media (max-width:1440px)" in css and "flex-wrap:wrap;justify-content:center" in css, "the tab bar gets its own row and wraps instead of hiding tabs")
+ok("overflow:visible;flex-wrap:nowrap" in css and "@media (max-width:1520px){header .em{display:none}}" in css and "overflow-x:auto;scrollbar-width:none;min-width:0;margin:0 auto" not in css,
+   "the top bar is one line on a laptop: every link visible, never a scrolling tab strip")

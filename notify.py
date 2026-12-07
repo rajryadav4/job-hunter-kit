@@ -130,14 +130,15 @@ def _ascii(s):
 
 
 def action_header(actions):
-    """ntfy's Actions header (at most 3 buttons; labels plain ASCII)."""
+    """ntfy's Actions header (at most 3 buttons; labels plain ASCII), in ntfy's JSON form: the simple
+    "view, label, url" form breaks on commas, and an Apply button's body lists job ids with commas."""
     out = []
     for a in actions[:3]:
         if a[0] == "view":
-            out.append(f"view, {_ascii(a[1])}, {a[2]}, clear=true")
+            out.append({"action": "view", "label": _ascii(a[1]), "url": a[2], "clear": True})
         elif a[0] == "http":
-            out.append(f"http, {_ascii(a[1])}, {a[2]}, method=POST, body={a[3]}, clear=true")
-    return "; ".join(out)
+            out.append({"action": "http", "label": _ascii(a[1]), "url": a[2], "method": "POST", "body": a[3], "clear": True})
+    return json.dumps(out)
 
 
 def action_topic():

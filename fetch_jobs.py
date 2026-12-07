@@ -380,12 +380,34 @@ def src_lever(companies, s):
     return board_items("Lever", "lever", pick_boards("lever", companies), one)
 
 
+ASHBY_LIST = {"enabled": False}  # [sources.ashby_list]: the checked list of U.S. companies hiring on Ashby (ashby_list.py)
+
+
 def src_ashby(orgs, s):
+    """Ashby's public job board API, one request per company with every live job, its places and its pay range.
+    Reads the companies in [sources] ashby, every company on the Ashby list (ashby_companies.json) when it's on,
+    and the discovered boards checked longest ago."""
+    names = {}
+    if ASHBY_LIST.get("enabled") and not getattr(_LOCAL, "one_board", False):
+        import ashby_list
+        listed = ashby_list.load().get("companies", [])
+        names = {c["slug"]: c.get("name") or c["slug"] for c in listed}
+        orgs = list(dict.fromkeys([o.lower() for o in (orgs or [])] + list(names)))
+
     def one(o):
-        d = get_json(f"https://api.ashbyhq.com/posting-api/job-board/{o}")
-        return [job("Ashby", o, j.get("title"), j.get("location"), j.get("jobUrl"),
-                    to_dt(j.get("publishedAt")), j.get("descriptionPlain", ""), j.get("applyUrl"))
-                for j in d.get("jobs", []) if title_ok(j.get("title"), s)]
+        d = get_json(f"https://api.ashbyhq.com/posting-api/job-board/{urllib.parse.quote(o)}?includeCompensation=true")
+        out = []
+        for j in d.get("jobs", []):
+            if j.get("isListed") is False or not title_ok(j.get("title"), s):
+                continue
+            places = [j.get("location") or ""] + [x.get("location") or "" for x in j.get("secondaryLocations") or []]
+            if j.get("isRemote") and not any("remote" in p.lower() for p in places):
+                places.append("Remote")
+            pay = (j.get("compensation") or {}).get("compensationTierSummary") or ""
+            desc = j.get("descriptionPlain", "") + (f"\n\nCompensation: {pay}" if pay else "")
+            out.append(job("Ashby", names.get(o, o), j.get("title"), "; ".join(dict.fromkeys(p for p in places if p)),
+                           j.get("jobUrl"), to_dt(j.get("publishedAt")), desc, j.get("applyUrl")))
+        return out
     return board_items("Ashby", "ashby", pick_boards("ashby", orgs), one)
 
 
@@ -1361,6 +1383,7 @@ def main(cfg=None, pool=False, fast=False, only=None):
     P = _Quiet() if fast else progress
     b = cfg.get("browse", {})
     COLLECT.update(all=bool(pool and b.get("collect_all", False)), max_age_days=int(b.get("max_age_days", 30)))
+    ASHBY_LIST.update(enabled=bool(cfg.get("sources", {}).get("ashby_list", {}).get("enabled", False)))
     s, src_cfg = cfg["search"], cfg.get("sources", {})
     DATA.mkdir(exist_ok=True)
     REPORTS.mkdir(exist_ok=True)

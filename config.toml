@@ -287,6 +287,15 @@ themuse = []   # off: since Dec 2026 its API answers scripts with a Cloudflare b
 
 # GitHub repos in the SimplifyJobs format: Summer 2027 + off-season 2027 internships/co-ops.
 # exclude_terms drops terms that start before you're available (edit for your start date).
+[sources.ashby_list]
+# Every U.S. company on Ashby that's hiring now, read on every search (ashby_list.py builds ashby_companies.json from
+# Job Hunter's discovered boards, the GitHub lists, career-ops and the public LastRound AI ATS directory, and keeps
+# companies with a U.S. job posted in the last active_days). Each company is one request to Ashby's public job board
+# API (api.ashbyhq.com/posting-api/job-board/<company>?includeCompensation=true), with pay ranges.
+enabled = true
+active_days = 90     # a company counts as hiring if it posted a U.S. job this recently
+recheck_days = 7     # check the whole list again when it's older than this (about a minute)
+
 [[sources.github.repos]]
 name = "SimplifyJobs/Summer2027-Internships"
 branch = "dev"

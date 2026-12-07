@@ -56,12 +56,13 @@ TASKS = {  # button -> command (run from the project folder)
     "approved": [PY, "apply.py", "--approved", "--watch"],    # batch approval: the ones you approved, sent now
     "bank": [PY, "setup_profile.py", "--bank"],               # setup: your master resume bank, from your resume
     "careerops": [PY, "careerops.py", "--search"],            # + --everywhere --days N: search with career-ops
+    "ashby": [PY, "ashby_list.py", "--search"],               # Find jobs: every U.S. company hiring on Ashby
 }
 TASK_NAMES = {"everything": "Run everything", "find": "Find jobs", "tailor": "Tailor resumes",
               "apply": "Apply", "report": "Make report", "finish": "Finish applying", "import": "Apply to your jobs",
               "refresh": "Refresh the top list", "listapply": "Apply from the top list",
               "approved": "Send the approved applications", "bank": "Build your master resume bank",
-              "careerops": "Search with career-ops"}
+              "careerops": "Search with career-ops", "ashby": "Search the Ashby companies"}
 
 # Settings the page can change: (section, key, kind, allowed)
 SETTINGS = {
@@ -790,6 +791,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {"queue": webapp.queue()})
             if u.path == "/api/app/careerops":
                 return self.send(200, webapp.careerops())
+            if u.path == "/api/app/ashby":
+                return self.send(200, webapp.ashby())
             if u.path == "/api/app/job":  # the job details panel
                 d = webapp.job_detail(q.get("id", [""])[0])
                 return self.send(200, d) if d else self.send(404, {"error": "That job isn't in your matches any more"})

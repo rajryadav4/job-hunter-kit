@@ -2,7 +2,7 @@
 """Compile a Jake's-format resume, check the page limit, and fix orphaned headings.
 
 Usage:
-    python build_resume.py path/to/resume.tex [--max-pages 2] [--outdir DIR]
+    python build_resume.py path/to/resume.tex [--max-pages 1] [--outdir DIR]
 
 What it does
 1. Compiles the .tex with pdflatex (same engine Overleaf uses by default).
@@ -148,7 +148,7 @@ def insert_newpage(tex_src: str, issue, sections, entries) -> str:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("tex")
-    ap.add_argument("--max-pages", type=int, default=2)
+    ap.add_argument("--max-pages", type=int, default=1)  # one page only (Alex, 2026-12-08)
     ap.add_argument("--outdir", default=None)
     args = ap.parse_args()
 

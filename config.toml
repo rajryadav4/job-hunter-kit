@@ -212,15 +212,15 @@ defense_contractors = ["Lockheed Martin", "Raytheon", "RTX", "Northrop Grumman",
   "Leonardo DRS", "Curtiss-Wright", "Teledyne FLIR", "V2X", "Amentum", "KBR", "Jacobs"]
 
 [resume_formats]
-# Which resume format the skill uses: Jake's (up to 2 pages), Trevor (one page) or Amazon (one page, education first,
-# no summary, XYZ bullets; from Amazon's Oct 2026 resume guide).
+# Which resume format the skill uses. Every resume is exactly one page in every format (Alex, 2026-12-08); Trevor is the
+# standard, the format of the four base resumes (SWE, ML/AI, Data Science, Cloud/DevOps; Summer 2027). Jake's, Template
+# Alex and Amazon (education first, no summary, XYZ bullets) are one page too.
 # choose: "auto" = the first trial_runs resumes rotate the three formats, then the best-ranked one is used for every
 #         resume (ranked by interviews once each format has min_replies replies, until then by average ATS score) |
 #         "claude" = the skill picks per job | "jake" | "pro" | "trevor" | "amazon" = always that one.
 # "pro" = Template Pro: Jake's look with a professional summary, Core Competencies | Technical Skills & Tools and WHR bullets.
 # Your own Apply taps on the dashboard always let the skill pick the best format for that job; Apply from a job's
 # details asks you which format to use.
-# A posting that asks for a one-page resume never gets Jake's.
 choose = "auto"
 trial_runs = 10
 min_replies = 5

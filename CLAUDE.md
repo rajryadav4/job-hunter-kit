@@ -119,6 +119,11 @@ automatically, and shows everything in a private web dashboard. It runs on the M
   older rule). Only the applicant's own Pass (`removed`) hides a job. Never add hidden filters to the feed or the search: add a
   filter to the page instead. Applying still checks
   eligibility as before. The Muse is off: its API answers scripts with a Cloudflare bot check (never work around it).
+- One-page resumes only (the applicant, 2026-12-08: "never use 2 page resume from now on"). Every format is exactly one page;
+  [resume_formats] choose = "trevor"; tailoring starts from skill/jd-resume-tailor/references/base-resumes/ (swe, ml,
+  ds, cloud: one-line header, niche projects; PDFs in applications/general_summer2027/). tailor.retire_long_resume sets
+  aside any unsent resume over one page (manifest.over_one_page.json) so it's tailored again; auto_apply and apply.py
+  refuse to upload one. Never loosen this.
 - the applicant's own Apply taps (the apply queue, `import_jobs.py --anyway`) skip their usual rules; only fetch_jobs.hard_stop holds them back
   (never twice, account-wall sites, U.S. citizenship / clearance / export control).
 - Commit with a short, clear message after tests pass. Push with `git push` when the applicant asks.

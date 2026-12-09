@@ -134,6 +134,9 @@ def describe(f, j, m, url=""):
                     + ", ".join(m.get("added_without_bank_evidence") or ["starter project"]))
     if m.get("eligibility") == "check":
         warn.append(f"eligibility to check: {m.get('eligibility_reason', '')}")
+    import tailor
+    if tailor.over_one_page(f):
+        warn.append("this resume is longer than one page: tap Apply on the dashboard to get a one-page one before sending")
     return {"folder": f.name, "title": j.get("title", ""), "company": j.get("company", ""),
             "resume": m.get("resume_pdf", ""), "cover": m.get("cover_letter_pdf", ""), "warnings": warn}
 

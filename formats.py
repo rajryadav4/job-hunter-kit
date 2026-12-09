@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Resume formats (Jake's, Template Pro, Trevor, Amazon, MSCS): a trial, then the best one by default; MSCS for co-ops.
+Resume formats (Jake's, Template Pro, Trevor, Amazon, MSCS), every one exactly one page (Alex, 2026-12-08): config.toml
+names Trevor, the format of the four base resumes; MSCS for co-ops.
 Your own Apply taps on the dashboard let the resume skill pick the best-matching format for that job; Apply from a
 job's details lets you choose one (the queue item carries "format", import_jobs passes it on).
 

@@ -425,6 +425,7 @@ def apply_next(n, watch=False, practice=False, scheduled=True):
                 progress.event("run", f"From your top list ({j['fit']:g}/10): {j['title']} @ {j['company']}"
                                + (" (resume ready)" if ready_folder(j) else ""))
                 folder = tailor.folder_for(j)
+                tailor.retire_long_resume(folder)  # one page only: a longer resume is tailored again
                 if (folder / "manifest.json").exists():  # tailored before: use that resume
                     m = json.loads((folder / "manifest.json").read_text())
                     if m.get("eligibility") != "blocked" and not (folder / "submitted.flag").exists():

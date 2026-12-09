@@ -1337,6 +1337,10 @@ def run(only=None, watch=False, practice=False):
                 resume = f / (m.get("resume_pdf") or "")
                 if not resume.is_file():
                     needs_you(f, j, "no resume PDF"); continue
+                import tailor
+                if tailor.retire_long_resume(f):  # one page only: never send a longer resume
+                    print("  the resume is longer than one page: not sent; it's tailored again at one page next time")
+                    continue
                 cover = f / m["cover_letter_pdf"] if m.get("cover_letter_pdf") else None
                 cl_txt = f / (m.get("cover_letter_txt") or "cover_letter.txt")
                 office, office_fb = A.office_choice(m, j)

@@ -915,6 +915,7 @@ def main(argv):
         """The folder for one picked job: its earlier resume if there is one, else tailored now."""
         folder = tailor.folder_for(j)  # the same posting found by another link keeps its folder and resume
         by_job[j["id"]] = folder
+        tailor.retire_long_resume(folder)  # a resume over one page is never reused: tailored again, at one page
         if (folder / "manifest.json").exists():  # already tailored: use that resume instead of tailoring again
             m = json.loads((folder / "manifest.json").read_text())
             import formats

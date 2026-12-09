@@ -1320,6 +1320,10 @@ def _run(folders, answers, record):
                 print("  no resume PDF found; skipping")
                 record(j, "no resume")
                 continue
+            import tailor
+            if tailor.retire_long_resume(f):  # one page only
+                print("  the resume is longer than one page: skipped; it's tailored again at one page next time")
+                continue
             cover = f / m["cover_letter_pdf"] if m.get("cover_letter_pdf") else None
             cl_txt = f / (m.get("cover_letter_txt") or "cover_letter.txt")
             office, office_fb = office_choice(m, j)

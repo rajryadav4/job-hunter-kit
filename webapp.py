@@ -22,10 +22,12 @@ ROOT = Path(__file__).resolve().parent
 APPS = ROOT / "applications"
 INBOX = ROOT / "data" / "inbox.json"
 QUEUE = ROOT / "data" / "apply_queue.json"  # jobs you tapped Apply on, applied one batch at a time in the background
-RESUME_PROFILES = [  # your own resumes (not tailored for one job), newest first
-    ("general_best_resume", "General (1 page)"),
-    ("general_best_resume", "General (2 pages)"),
-    ("general_mscs_resume", "MSCS co-op template"),
+RESUME_PROFILES = [  # your own one-page base resumes (not tailored for one job): (folder, label, file name part)
+    ("general_summer2027", "Software Engineer (Summer 2027)", "Software_Engineer"),
+    ("general_summer2027", "ML / AI Engineer (Summer 2027)", "ML_AI"),
+    ("general_summer2027", "Data Science (Summer 2027)", "Data_Science"),
+    ("general_summer2027", "Cloud / DevOps (Summer 2027)", "Cloud_DevOps"),
+    ("general_mscs_resume", "MSCS co-op template", ""),
 ]
 WORKPLACE_RE = {"Remote": re.compile(r"\bremote\b", re.I), "Hybrid": re.compile(r"\bhybrid\b", re.I)}
 PAY_RE = re.compile(r"\$\s?\d[\d,.]*\s?(?:k|K)?(?:\s?[-–]\s?\$?\s?\d[\d,.]*\s?(?:k|K)?)?(?:\s?(?:/|per)\s?(?:hr|hour|yr|year))?")
@@ -461,10 +463,10 @@ def _docs(d, m=None):
 def resumes():
     """Your own resumes (profiles) and every tailored resume and cover letter, newest first."""
     profiles = []
-    for folder, label in RESUME_PROFILES:
+    for folder, label, part in RESUME_PROFILES:
         d = APPS / folder
         pdfs = sorted(d.glob("*.pdf"), key=lambda p: p.stat().st_mtime, reverse=True) if d.is_dir() else []
-        want = [p for p in pdfs if ("2_Page" in p.name) == ("2 pages" in label)] if folder == "general_best_resume" else pdfs
+        want = [p for p in pdfs if part in p.name and "2_Page" not in p.name]  # one page only
         if want:
             p = want[0]
             profiles.append({"label": label, "pdf": f"/files/applications/{folder}/{p.name}", "name": p.name,

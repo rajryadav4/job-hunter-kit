@@ -1208,9 +1208,9 @@ function bindCards(root, list) {
   $$("[data-addlink]", root).forEach(b => b.onclick = addLinkModal);
 }
 const FORMAT_CHOICES = [["", "🤖 Let the AI choose", "Picks the format that fits this job best (recommended)"],
-  ["jake", "Jake's", "Classic one column, up to 2 pages"],
-  ["pro", "Template Pro", "Jake's look with a professional summary, Core Competencies | Technical Skills & Tools, and WHR bullets"],
-  ["trevor", "Trevor", "Exactly one page"], ["amazon", "Amazon", "One page, education first, no summary"],
+  ["jake", "Jake's", "Classic one column, one page"],
+  ["pro", "Template Pro", "Jake's look with a professional summary, Core Competencies | Technical Skills & Tools, and WHR bullets, one page"],
+  ["trevor", "Trevor", "One page, the format of your base resumes"], ["amazon", "Amazon", "One page, education first, no summary"],
   ["mscs", "MSCS", "Example State's co-op template, one page"]];
 function chooseFormat(j) {  // Apply from a job's details: you pick the resume format first
   const made = j.docs && j.docs.format ? ` A ${esc(j.docs.format)} resume is already made for it; another format makes a new one.` : "";

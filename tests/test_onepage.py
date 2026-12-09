@@ -74,20 +74,21 @@ ok(src.index("retire_long_resume(folder_for(j))") < src.index("plan = ") and "re
 ok("ONE PAGE ONLY" in tailor.PROMPT and "base-resumes" in tailor.PROMPT, "the tailoring prompt asks for one page, from the base resume")
 
 # ---- the skill, the formats and the templates: one page everywhere
-rules = (SKILL / "SKILL.md").read_text()
-ok("Exactly one page, every format, every time" in rules and "--max-pages 2" not in rules and "up to two pages" not in rules
-   and "maximum 2 pages" not in rules, "the resume skill allows one page only, in every format")
-ok("Trevor is the default" in rules and "Start from the base resume" in rules, "Trevor is the default; tailoring starts from the base resume")
-ok("default=1" in (SKILL / "scripts" / "build_resume.py").read_text(), "build_resume.py checks one page unless told otherwise")
-cfg = tomllib.loads((REPO / "config.toml").read_text())
-ok(cfg["resume_formats"]["choose"] == "trevor", "Job Hunter names Trevor, the base resumes' format, for every resume")
-ok("up to 2 pages" not in (REPO / "app.html").read_text(), "the format picker never offers two pages")
-for name in ("swe", "ml", "ds", "cloud"):
-    t = SKILL / "references" / "base-resumes" / f"{name}.tex"
-    ok(t.exists() and "Professional Summary" in t.read_text() and "github.com/alex" in t.read_text(), f"base resume {name}.tex is there")
-heads = {n: (SKILL / "assets" / f"{n}_resume_template.tex").read_text() for n in ("jake", "pro", "amazon", "trevor")}
-ok(all("alex@example.com}} $|$" in heads[n] for n in ("jake", "pro", "amazon"))
-   and "alex@example.com} $|$ \\href{https://linkedin" in heads["trevor"], "every template puts the contact details on one line")
+if SKILL.exists():  # your own checkout (the kit has its own generic skill and config)
+    rules = (SKILL / "SKILL.md").read_text()
+    ok("Exactly one page, every format, every time" in rules and "--max-pages 2" not in rules and "up to two pages" not in rules
+       and "maximum 2 pages" not in rules, "the resume skill allows one page only, in every format")
+    ok("Trevor is the default" in rules and "Start from the base resume" in rules, "Trevor is the default; tailoring starts from the base resume")
+    ok("default=1" in (SKILL / "scripts" / "build_resume.py").read_text(), "build_resume.py checks one page unless told otherwise")
+    cfg = tomllib.loads((REPO / "config.toml").read_text())
+    ok(cfg["resume_formats"]["choose"] == "trevor", "Job Hunter names Trevor, the base resumes' format, for every resume")
+    ok("up to 2 pages" not in (REPO / "app.html").read_text(), "the format picker never offers two pages")
+    for name in ("swe", "ml", "ds", "cloud"):
+        t = SKILL / "references" / "base-resumes" / f"{name}.tex"
+        ok(t.exists() and "Professional Summary" in t.read_text() and "github.com/alex" in t.read_text(), f"base resume {name}.tex is there")
+    heads = {n: (SKILL / "assets" / f"{n}_resume_template.tex").read_text() for n in ("jake", "pro", "amazon", "trevor")}
+    ok(all("alex@example.com}} $|$" in heads[n] for n in ("jake", "pro", "amazon"))
+       and "alex@example.com} $|$ \\href{https://linkedin" in heads["trevor"], "every template puts the contact details on one line")
 
 # ---- the dashboard lists the four base resumes, one page only
 g = Path("applications/general_summer2027"); g.mkdir(parents=True, exist_ok=True)

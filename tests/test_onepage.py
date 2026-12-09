@@ -74,7 +74,7 @@ ok(src.index("retire_long_resume(folder_for(j))") < src.index("plan = ") and "re
 ok("ONE PAGE ONLY" in tailor.PROMPT and "base-resumes" in tailor.PROMPT, "the tailoring prompt asks for one page, from the base resume")
 
 # ---- the skill, the formats and the templates: one page everywhere
-if SKILL.exists():  # your own checkout (the kit has its own generic skill and config)
+if (SKILL / "references" / "base-resumes").exists():  # your own checkout (the kit has its own generic skill and config)
     rules = (SKILL / "SKILL.md").read_text()
     ok("Exactly one page, every format, every time" in rules and "--max-pages 2" not in rules and "up to two pages" not in rules
        and "maximum 2 pages" not in rules, "the resume skill allows one page only, in every format")

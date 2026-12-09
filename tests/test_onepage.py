@@ -97,3 +97,19 @@ for n in ("Software_Engineer_Intern", "ML_AI_Engineer_Intern", "Data_Science_Int
 labels = [p["label"] for p in webapp.resumes()["profiles"]]
 ok(all(any(x in l for l in labels) for x in ("Software Engineer", "ML / AI", "Data Science", "Cloud / DevOps"))
    and not any("2 pages" in l for l in labels), f"Profile lists the four one-page base resumes ({labels})")
+
+# ---- every tool the JD asks for goes in the Skills lines (Alex, 2026-12-09), even when applying on its own
+ok("JD KEYWORDS" in tailor.PROMPT and "added_skill_keywords" in tailor.PROMPT, "the tailoring prompt asks for every JD tool in the Skills lines")
+ok("Still put every tool" in inspect.getsource(tailor.main) and "Do not add keywords" not in inspect.getsource(tailor.main),
+   "applying on its own (bank-only) still puts the JD's tools in the Skills lines")
+blocker = [l for l in inspect.getsource(auto_apply).splitlines() if "only_bank_evidence" in l]
+ok(blocker and all("added_skill_keywords" not in l for l in blocker),
+   "Skills-line keywords never hold an application back (only starter projects and claims outside Skills do)")
+if (SKILL / "references" / "base-resumes").exists():
+    rules, bank = (SKILL / "SKILL.md").read_text(), (SKILL / "references" / "master-resume-bank.md").read_text()
+    ok("Every JD tool and technology goes in the Skills lines" in rules and '"added_skill_keywords": []' in rules
+       and "never in an Experience or Project bullet" in rules, "the skill's rule 12: JD tools in Skills only, recorded")
+    ok(all(t in bank for t in ("PyTorch (Alex-stated 2026-12-09)", "Kubernetes, Terraform", "JD keywords in Skills lines")),
+       "the bank has PyTorch, Kubernetes and Terraform, and the JD-keywords rule")
+    ok("Kubernetes" in (SKILL / "references" / "base-resumes" / "cloud.tex").read_text()
+       and "PyTorch" in (SKILL / "references" / "base-resumes" / "ml.tex").read_text(), "the base resumes list them")

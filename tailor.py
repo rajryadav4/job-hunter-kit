@@ -37,6 +37,9 @@ Posting URL: {url}
 
 {desc}
 
+JD KEYWORDS (your rule, 2026-12-09): put every tool and technology this JD asks for, AI/ML ones included, in the
+Skills lines (skill rule 12), and list the ones the bank lacks in manifest added_skill_keywords.
+
 ONE PAGE ONLY (your rule, 2026-12-08): the resume is exactly one page in every format; build it with
 --max-pages 1. Start from the base resume for this job's role family in the skill's references/base-resumes/ and
 tailor it to this job description.
@@ -290,9 +293,9 @@ def main(jobs=None, model=None):
         auto = cfg.get("auto_apply", {})
         if auto.get("mode", "off") != "off" and auto.get("only_bank_evidence", True):
             prompt += ("\nBANK-ONLY MODE: this application will be submitted automatically without review. "
-                       "Do not add keywords, skills or starter projects that lack evidence in the master bank; "
-                       "leave added_without_bank_evidence and starter_project_zips empty, and list the missing "
-                       "JD requirements under Gaps instead.\n")
+                       "Add no starter projects and nothing outside the Skills lines that lacks evidence in the master bank; "
+                       "leave added_without_bank_evidence and starter_project_zips empty. Still put every tool and "
+                       "technology the JD asks for in the Skills lines (skill rule 12), listed in added_skill_keywords.\n")
         if j.get("anyway"):  # the applicant tapped Apply on it
             prompt += ("\nYOUR OWN PICK: the applicant tapped Apply on this job themself and wants to apply even if it breaks their "
                        "usual rules. Tailor the resume and cover letter. Set eligibility to \"blocked\" only if the posting "
